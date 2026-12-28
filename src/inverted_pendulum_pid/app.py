@@ -6,6 +6,7 @@ import math
 from typing import cast
 
 import streamlit as st
+from piddy import PIDController
 
 from inverted_pendulum_pid.explanations import (
     CART_DRIFT_NOTE,
@@ -24,7 +25,6 @@ from inverted_pendulum_pid.physics import (
     PendulumParams,
     PendulumState,
 )
-from inverted_pendulum_pid.pid import PIDController
 from inverted_pendulum_pid.simulator import (
     DEFAULT_DT,
     DEFAULT_DURATION,
@@ -118,17 +118,18 @@ def main() -> None:
         pole_mass=pole_mass,
         pole_half_length=half_len,
     )
-    controller = PIDController(kp=kp, ki=ki, kd=kd, prefer_c=True)
-    badge = engine_badge_text(controller.using_c)
+    controller = PIDController(kp, ki, kd, -50.0, 50.0)
+    using_c = controller.backend == "C (ctypes)"
+    badge = engine_badge_text(using_c)
 
     badge_col, note_col = st.columns([1, 3])
     with badge_col:
-        if controller.using_c:
+        if using_c:
             st.success(badge)
         else:
             st.info(badge)
     with note_col:
-        st.caption(engine_status_note(controller.using_c))
+        st.caption(engine_status_note(using_c))
 
     _render_batch_mode(
         params=params,
@@ -169,7 +170,7 @@ def _render_batch_mode(
     """Compute and display a full batch simulation with smooth canvas playback."""
     ctrl_col1, ctrl_col2, ctrl_col3 = st.columns([1, 1, 1])
     with ctrl_col1:
-        duration = st.slider("Duration (s)", 2.0, 20.0, DEFAULT_DURATION, 1.0)
+        duration = st.slider("Duration (s)", 2.0, 40.0, DEFAULT_DURATION, 1.0)
     with ctrl_col2:
         enable_dist = st.checkbox("Apply Disturbance Mid-Run", value=False)
     with ctrl_col3:

@@ -382,9 +382,10 @@ wheels = [
 
 [[package]]
 name = "inverted-pendulum-pid"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
+    { name = "piddy" },
     { name = "plotly" },
     { name = "streamlit" },
 ]
@@ -400,6 +401,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "piddy", specifier = "==0.3.0" },
     { name = "plotly" },
     { name = "streamlit" },
 ]
@@ -734,6 +736,21 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/ff/38/c848754ec307eec5164c5fbfa74ab98e4f2801f5c24614cdfcf0a975d3f2/pandas-3.1.2-cp315-cp315t-musllinux_1_2_x86_64.whl", hash = "sha256:568c78d6f970e7f7cc95815b8439097f96c36a83e6ac010fa77a090598787b35", size = 12923174, upload-time = "2026-11-30T17:15:10.285Z" },
     { url = "https://files.pythonhosted.org/packages/6e/db/f9f0a97c099f07f7bc9a88deb188670f2d1bfb68ca8b4cd93fa90d2ccda6/pandas-3.1.2-cp315-cp315t-win_amd64.whl", hash = "sha256:18cf3e93b3a992800cffe3000628ca6fdf636aed577f7e972871b7a5750c918a", size = 11211869, upload-time = "2026-11-30T17:15:13.321Z" },
     { url = "https://files.pythonhosted.org/packages/53/d0/fb6a3def92ab15333b7755e1a5e637a9b9aa8683ed7a29b59fd14d490b38/pandas-3.1.2-cp315-cp315t-win_arm64.whl", hash = "sha256:677cb21de2defd3a4f14096e6a04280a8687bcef91a1b18338508178a78ca338", size = 10616613, upload-time = "2026-11-30T17:15:16.113Z" },
+]
+
+[[package]]
+name = "piddy"
+version = "0.3.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/80/f0/54fc308298d49799da5b66f2f6b40c82bdc1400e71f4d9040367651fd4af/piddy-0.3.0.tar.gz", hash = "sha256:a009e770cce00bb0d25207de463cb762a0b9c616556ee24e19a61adce6c73b29", size = 14876, upload-time = "2026-12-28T16:33:39.388Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/36/45/82b32ae981cc90862826f8092269e7c1eb99a2d9857b8b85a6816291a51e/piddy-0.3.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:8a5c4902d1ebabe54426cebf38594081b3b36d553c98e658a5c6f4c79f8eec44", size = 14178, upload-time = "2026-12-28T16:33:33.019Z" },
+    { url = "https://files.pythonhosted.org/packages/43/b1/fe0cfd72ff1db9dbb3d5b34bd0f0230eb75f60858cdab5419414bb5333b3/piddy-0.3.0-cp312-cp312-win_amd64.whl", hash = "sha256:e04827c29b407c9bc218a2a69758cb9854ebf38478c2431e439cfb7f6f7db53a", size = 14087, upload-time = "2026-12-28T16:33:34.019Z" },
+    { url = "https://files.pythonhosted.org/packages/52/0b/9a708aa5a14eab344405fc45ee83e2b18c3d45714af671ac1d7fb9125354/piddy-0.3.0-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:ccfb92a33985d1d14d7a9641aa63e4325213b5717af8777809576f569d00ed4e", size = 14177, upload-time = "2026-12-28T16:33:34.898Z" },
+    { url = "https://files.pythonhosted.org/packages/82/f9/40ce64be55797d4ea33a8c1a46bd0229e2196e91e12da6b1086e3f247657/piddy-0.3.0-cp313-cp313-win_amd64.whl", hash = "sha256:df7b4e9a85e8832e63cd82fedaa2acd7723a7083b84de4333c0733ce4f8e740d", size = 14086, upload-time = "2026-12-28T16:33:35.733Z" },
+    { url = "https://files.pythonhosted.org/packages/6c/53/020ee9270ee51f514b69ef2d36eeca868fa1b3551f3beb9a48618b15836d/piddy-0.3.0-cp314-cp314-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:a1442e69f5d520c5040d737f921c4b9850fe41edf0aea9af4c210c93ad6e63a6", size = 14176, upload-time = "2026-12-28T16:33:36.606Z" },
+    { url = "https://files.pythonhosted.org/packages/84/c6/0b34caccaa2e90997e55f81a8cf93f0c5e942434c6999fe159f3f249cd67/piddy-0.3.0-cp314-cp314-win_amd64.whl", hash = "sha256:d63a05f5e411e82d18fd968fbc36cb372305a5f1951b4bdd8c159ce2460dac9a", size = 14284, upload-time = "2026-12-28T16:33:37.717Z" },
+    { url = "https://files.pythonhosted.org/packages/39/be/077c37f4d7294a799643ca06ecb40555aa25254df593846e8b09e285aac0/piddy-0.3.0-py3-none-any.whl", hash = "sha256:74f734dcc9fb15b187f90b3e5d5921bf51f5e9d2c01999ad1c1e2045d2c808cf", size = 7617, upload-time = "2026-12-28T16:33:38.563Z" },
 ]
 
 [[package]]

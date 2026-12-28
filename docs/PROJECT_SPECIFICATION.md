@@ -13,6 +13,7 @@
 | Attribute        | Details                                              |
 | ---------------- | ---------------------------------------------------- |
 | Project Name     | Inverted Pendulum PID                                |
+| Project Version  | 0.2.0                                                |
 | Project ID       | PRJ-004                                              |
 | Document Version | 1.1.0                                                |
 | Document Status  | Approved                                             |
@@ -30,7 +31,7 @@
 
 ## 1.1. Project Description
 
-Inverted Pendulum PID (`inverted-pendulum-pid`) is a minimal-dependency, first-principles single inverted pendulum (cart-pole) physics simulator and interactive PID controller web dashboard. The physics plant and numerical integrators (RK4 and Euler) are written in pure Python using the Lagrangian equations of motion with zero heavy scientific dependencies (`numpy`/`scipy`). The discrete PID controller (`pid_update()`) is implemented in both pure Python and standard C99 (`c/pid.c`), loaded via Python's built-in `ctypes` with an automatic pure-Python fallback.
+Inverted Pendulum PID (`inverted-pendulum-pid`) is a minimal-dependency, first-principles single inverted pendulum (cart-pole) physics simulator and interactive Piddy PID controller web dashboard. The physics plant and numerical integrators (RK4 and Euler) are written in pure Python using the Lagrangian equations of motion with zero heavy scientific dependencies (`numpy`/`scipy`). PID control is provided by the published `piddy` package, which supplies a C99 backend through `ctypes` and a pure-Python fallback.
 
 ## 1.2. Background & Motivation
 
@@ -43,8 +44,8 @@ Existing physics and control libraries hide equations of motion, numerical integ
 ## 1.4. Objectives
 
 - Derive and implement single inverted pendulum (cart-pole) dynamics and numerical integration (RK4 and Euler) in pure Python.
-- Implement a discrete PID controller with integral anti-windup clamping and actuator saturation in pure Python and pure C99 (`c/pid.c`).
-- Expose `c/pid.c` to Python via `ctypes` with automatic graceful fallback to pure Python and a clear UI engine indicator.
+- Integrate Piddy's parallel discrete PID controller with derivative-on-measurement default, optional derivative-on-error, derivative filtering, conditional anti-windup, and configurable output saturation.
+- Integrate the published `piddy` Python package and display its selected backend in the UI.
 - Build an interactive, beginner-friendly Streamlit dashboard deployed at `https://dippi.yudaworks.com` with batch playback (default) and optional live step-by-step mode.
 - Maintain `>85%` `pytest` line coverage on core simulation/control modules, including Python-vs-C parity tests.
 
@@ -64,8 +65,8 @@ Existing physics and control libraries hide equations of motion, numerical integ
 
 - Pure-Python single inverted pendulum (cart-pole) physics engine derived from Lagrangian mechanics using half-length $L$ and uniform-rod inertia $I_{\text{cm}} = \frac{1}{3}mL^2$ (see `docs/methodology.md`).
 - Fixed-timestep numerical integration: RK4 (default) and Euler (optional comparison).
-- Pure-Python `PIDController` class with integral anti-windup ($[-I_{\max}, I_{\max}]$) and actuator force saturation ($[-F_{\max}, F_{\max}]$).
-- Pure-C99 `c/pid.c` + `c/pid.h` implementation of `pid_update()` callable from Python via `ctypes`, with automatic fallback to pure Python when the shared library (`.dll` / `.so`) is unavailable.
+- Piddy `PIDController` and `PurePythonPID` classes with `setpoint - measurement` error, derivative modes, optional `tau` filtering, conditional integration anti-windup, and actuator force saturation.
+- `piddy==0.3.0` runtime dependency providing `PIDResult(output, p, i, d)`, native Windows x64/Linux x64 C99 wheels, and pure-Python fallback elsewhere.
 - UI badge indicating active controller backend: `Engine: C (ctypes)` vs. `Engine: Pure Python`.
 - Simulation mode radio: **Batch Simulation** (default: pre-compute run instantaneously, play back smoothly on HTML5 `<canvas>`/SVG + static Plotly charts) and **Real-Time Live Loop** (optional step-by-step Streamlit rerun mode).
 - Camera-following infinite track with scrolling grid markers so single-loop cart drift is clearly visible without cutting runs short.
@@ -95,7 +96,7 @@ Existing physics and control libraries hide equations of motion, numerical integ
 - **Interactive PID Tuning:** Sweep $K_p, K_i, K_d$ to observe undamped oscillation ($K_d = 0$), steady-state drift, overshoot, and critically damped recovery.
 - **Disturbance Rejection:** Trigger an impulse push and inspect how the D-term spikes to oppose angular velocity.
 - **Integrator Comparison:** Toggle RK4 vs. Euler at the same $\Delta t$ to demonstrate numerical stability differences.
-- **Embedded Control Bridge:** Verify identical `pid_update()` output between Python and C99 via `ctypes` ahead of future microcontroller deployment.
+- **Embedded Control Bridge:** Verify identical Piddy `pid_update()` output between Python and C99 via `ctypes` ahead of future microcontroller deployment.
 
 ---
 
@@ -108,7 +109,7 @@ Existing physics and control libraries hide equations of motion, numerical integ
 | FR-001 | The system shall compute decoupled cart-pole accelerations ($\ddot{\theta}$ then $\ddot{x}$) using Lagrangian mechanics for a uniform rod with half-length $L$ and $I_{\text{cm}} = \frac{1}{3}mL^2$ in pure Python.                                                       | High                  | Test                                                            |
 | FR-002 | The system shall advance state $[x, \dot{x}, \theta, \dot{\theta}]$ at fixed timestep $\Delta t$ using either RK4 (default) or Euler integration.                                                                                                                          | High                  | Test                                                            |
 | FR-003 | The system shall compute discrete PID force $F_k = P + I + D$ using error $e_k = \theta_k - \theta_{\text{target}}$, with integral anti-windup clamping ($[-I_{\max}, I_{\max}]$) and saturation ($[-F_{\max}, F_{\max}]$).                                                | High                  | Test                                                            |
-| FR-004 | The system shall provide a C99 implementation (`c/pid.c`, `c/pid.h`) of `pid_update()` loaded via Python `ctypes` and automatically fall back to pure Python if the compiled binary is absent or fails to load.                                                            | High                  | Test                                                            |
+| FR-004 | The system shall use the `piddy` package's controller and gracefully use its pure-Python backend when the C backend is unavailable.                                                                                                                                        | High                  | Test                                                            |
 | FR-005 | The dashboard shall display the active controller backend via a clear UI badge (`Engine: C (ctypes)` or `Engine: Pure Python`).                                                                                                                                            | Medium                | Inspection                                                      |
 | FR-006 | The dashboard shall default to **Batch Simulation** (instantaneous computation + smooth HTML5 `<canvas>`/SVG playback + static Plotly charts) and offer a radio toggle for **Real-Time Live Loop** mode.                                                                   | High                  | Inspection                                                      |
 | FR-007 | The cart-pole renderer shall draw the pole at full length $2L$ and use a camera-following track with scrolling grid markers to show single-loop cart drift.                                                                                                                | High                  | Inspection                                                      |
@@ -119,30 +120,29 @@ Existing physics and control libraries hide equations of motion, numerical integ
 
 ## 3.2. Non-Functional Requirements
 
-| ID      | Category             | Requirement                                                                                                                                                                                | Verification Method |
-| ------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
-| NFR-001 | Minimal Dependencies | Core modules (`physics.py`, `pid.py`, `simulator.py`, `explanations.py`) shall import only Python standard library modules (`math`, `ctypes`, `dataclasses`).                              | Inspection          |
-| NFR-002 | Accuracy & Parity    | Python and C99 `pid_update()` implementations shall match within floating-point tolerance `1e-9` across normal, anti-windup, and saturated inputs.                                         | Test                |
-| NFR-003 | Stability            | RK4 simulation at default parameters ($\Delta t = 0.01\text{ s}$) shall stabilize the pendulum without numerical blow-up.                                                                  | Test                |
-| NFR-004 | Quality & Coverage   | Automated `pytest` suite shall achieve `>85%` line coverage on `physics.py` and `pid.py`; Python code passes `ruff` and `pyright`; C99 code compiles cleanly with `-Wall -Wextra -Werror`. | Test / Inspection   |
-| NFR-005 | Portability          | `c/pid.c` shall use standard C99 with zero platform-specific headers so it compiles on Windows (`.dll`), Linux (`.so`), and future embedded targets.                                       | Inspection          |
-| NFR-006 | Cost                 | Total infrastructure and hosting cost shall be \$0 using open-source and free-tier services.                                                                                               | Review              |
-| NFR-007 | Availability         | Public dashboard shall be accessible over HTTPS at `https://dippi.yudaworks.com` (Streamlit Community Cloud + Cloudflare).                                                                 | Inspection          |
+| ID      | Category             | Requirement                                                                                                                                                                                    | Verification Method |
+| ------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| NFR-001 | Minimal Dependencies | Core modules shall avoid heavy scientific and UI dependencies; `piddy` is the declared controller package. | Inspection |
+| NFR-002 | Accuracy & Parity    | Piddy's Python and C99 `pid_update()` implementations shall match within floating-point tolerance `1e-9` across normal, derivative-mode, filtered, anti-windup, saturated, and invalid inputs. | Test                |
+| NFR-003 | Stability            | RK4 simulation at default parameters ($\Delta t = 0.01\text{ s}$) shall stabilize the pendulum without numerical blow-up.                                                                      | Test                |
+| NFR-004 | Quality & Coverage   | Automated `pytest` suite shall achieve `>85%` line coverage on `physics.py` and `simulator.py`; Python code passes `ruff` and `pyright`. | Test / Inspection |
+| NFR-005 | Portability          | The application shall not require a local C compiler; Piddy's pure-Python backend shall remain available when its C backend is unavailable.                                                    | Test                |
+| NFR-006 | Cost                 | Total infrastructure and hosting cost shall be \$0 using open-source and free-tier services.                                                                                                   | Review              |
+| NFR-007 | Availability         | Public dashboard shall be accessible over HTTPS at `https://dippi.yudaworks.com` (Streamlit Community Cloud + Cloudflare).                                                                     | Inspection          |
 
 ## 3.3. Technical / System Requirements
 
 | ID      | Requirement    | Specification                                                                                    |
 | ------- | -------------- | ------------------------------------------------------------------------------------------------ |
 | SYS-001 | Python Runtime | `requires-python = ">=3.12"` (local dev: Python 3.14).                                           |
-| SYS-002 | C Compiler     | Standard C99 compiler (`gcc` / `clang` on Linux/macOS; MinGW-w64 `gcc` or MSVC `cl` on Windows). |
-| SYS-003 | Package Layout | `src/` layout managed with `uv` (`pyproject.toml` + `uv.lock`); C sources in `c/`.               |
+| SYS-002 | Native Backend | Piddy supplies native C99 wheels on Windows x64 and Linux x64; no local C compiler is required. |
+| SYS-003 | Package Layout | `src/` layout managed with `uv` (`pyproject.toml` + `uv.lock`).                                  |
 | SYS-004 | Local Hardware | Windows PC — Intel Core i7-8750H @ 2.20 GHz, 24 GB RAM, NVIDIA GeForce GTX 1050.                 |
 
 ## 3.4. Interface Requirements
 
 - **User Interface:** Streamlit web app with sidebar controls, engine badge, HTML5 `<canvas>`/SVG cart-pole animation, Plotly charts, and expandable educational prompts.
-- **C ABI (`c/pid.h`):** Pure C99 struct `PidState` and function `double pid_update(PidState *state, double setpoint, double measured, double dt)` returning control force $F_k$.
-- **Python Interface (`pid.py`):** Unified `PIDController` wrapper exposing `.update(setpoint, measured, dt) -> PIDOutput` and `.engine_name -> str`.
+- **Python Interface (`piddy`):** `PIDController.update(setpoint, measurement, dt) -> PIDResult`, `.backend`, and `DerivMode`. The simulator records `output`, `p`, `i`, and `d` from that named tuple.
 
 ## 3.5. Data Requirements
 
@@ -157,7 +157,7 @@ Existing physics and control libraries hide equations of motion, numerical integ
 
 ## 4.1. Solution Overview
 
-Python owns the simulated world (physics, RK4/Euler integration, visualization, UI), while C99 optionally owns the control brain (`pid_update()`), mirroring real-world embedded architectures where the microcontroller executes only the controller against a physical plant.
+Python owns the simulated world (physics, RK4/Euler integration, visualization, UI). The published Piddy package supplies the controller, using its native C99 backend on supported Windows/Linux x64 wheels and its Python implementation elsewhere.
 
 ## 4.2. System Architecture
 
@@ -166,9 +166,9 @@ flowchart LR
     U["User / Browser"] --> UI["app.py (Streamlit UI)"]
     UI --> SIM["simulator.py (Batch & Step Runner)"]
     SIM --> PHYS["physics.py (Pure Python Lagrangian + RK4/Euler)"]
-    SIM --> PID["pid.py (PIDController Facade)"]
-    PID -.->|"ctypes (if compiled)"| CPID["c/pid.c (C99 Shared Lib)"]
-    PID -.->|"fallback"| PYPID["Pure Python PID"]
+    SIM --> PID["piddy.PIDController"]
+    PID -->|"native wheel on Windows/Linux x64"| CPID["Piddy C99 backend"]
+    PID -.->|"other platforms or unavailable library"| PYPID["Piddy Python backend"]
     SIM --> VIS["visuals.py (HTML5 Canvas + Plotly Charts)"]
     EXP["explanations.py (In-App Education)"] --> UI
     VIS --> UI
@@ -176,24 +176,23 @@ flowchart LR
 
 ## 4.3. Component Breakdown
 
-| Component                                   | Description                | Responsibility                                                                              |
-| ------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------- |
-| `src/inverted_pendulum_pid/physics.py`      | Pure-Python plant          | Lagrangian accelerations ($\ddot{\theta}, \ddot{x}$), RK4 and Euler step functions.         |
-| `src/inverted_pendulum_pid/pid.py`          | Controller facade          | Loads `c/pid.c` shared library via `ctypes` when present; otherwise runs pure-Python PID.   |
-| `c/pid.h`, `c/pid.c`                        | Portable C99 controller    | Standalone `pid_update()` with anti-windup and saturation; reusable on ESP32/Arduino/STM32. |
-| `src/inverted_pendulum_pid/simulator.py`    | Simulation loop runner     | Executes batch runs (recording time series) and single-step updates for live mode.          |
-| `src/inverted_pendulum_pid/visuals.py`      | Animation & chart builders | Inline HTML5 `<canvas>`/SVG cart-pole (length $2L$, camera follow) and Plotly time-series.  |
-| `src/inverted_pendulum_pid/explanations.py` | Educational copy           | Tooltips, cart-drift note, engine badge text, _"Try this experiment"_ prompts.              |
-| `src/inverted_pendulum_pid/app.py`          | Streamlit UI               | Sidebar controls, Batch vs. Real-Time radio, layout, state management.                      |
+| Component                                   | Description                | Responsibility                                                                             |
+| ------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------ |
+| `src/inverted_pendulum_pid/physics.py`      | Pure-Python plant          | Lagrangian accelerations ($\ddot{\theta}, \ddot{x}$), RK4 and Euler step functions.        |
+| `piddy`                                     | Runtime dependency         | Supplies the controller API and backend selection.                                         |
+| `src/inverted_pendulum_pid/simulator.py`    | Simulation loop runner     | Executes batch runs (recording time series) and single-step updates for live mode.         |
+| `src/inverted_pendulum_pid/visuals.py`      | Animation & chart builders | Inline HTML5 `<canvas>`/SVG cart-pole (length $2L$, camera follow) and Plotly time-series. |
+| `src/inverted_pendulum_pid/explanations.py` | Educational copy           | Tooltips, cart-drift note, engine badge text, _"Try this experiment"_ prompts.             |
+| `src/inverted_pendulum_pid/app.py`          | Streamlit UI               | Sidebar controls, Batch vs. Real-Time radio, layout, state management.                     |
 
 ## 4.4. Design Decisions
 
-| ID     | Decision                                                              | Rationale                                                                                                      | Alternatives Considered                     |
-| ------ | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| DD-001 | Keep physics/RK4 in pure Python; port only `pid_update()` to C99      | Matches real embedded hardware where only the controller runs in C; keeps `ctypes` ABI simple. (See ADR-0001.) | Porting RK4 + physics to C as well.         |
-| DD-002 | Automatic pure-Python fallback when `.dll`/`.so` is missing           | Prevents Streamlit Community Cloud deployment failures if `gcc` is unavailable. (See ADR-0001.)                | Hard-requiring compiled C binary at import. |
-| DD-003 | Default to Batch Simulation + HTML5 `<canvas>` + static Plotly charts | Zero-lag playback and replayable disturbance spikes; Real-Time radio still available for exploration.          | Continuous Streamlit rerun loop only.       |
-| DD-004 | Camera-following infinite track                                       | Single-loop PID naturally drifts in $x$; following the cart visualizes drift without aborting runs.            | Hard wall stop or wrap-around.              |
+| ID     | Decision                                                               | Rationale                                                                                             | Alternatives Considered                     |
+| ------ | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| DD-001 | Keep physics/RK4 in pure Python; consume the published `piddy` package | Reuses the maintained controller API and keeps PID implementation ownership in Piddy. (See ADR-0003.) | Reimplementing or vendoring PID locally.    |
+| DD-002 | Use Piddy's native backend when packaged; fall back to Python elsewhere | Windows/Linux x64 wheels include the C99 library; unsupported platforms use Piddy's Python backend. (See ADR-0003.) | Requiring a locally compiled library on every platform. |
+| DD-003 | Default to Batch Simulation + HTML5 `<canvas>` + static Plotly charts  | Zero-lag playback and replayable disturbance spikes; Real-Time radio still available for exploration. | Continuous Streamlit rerun loop only.       |
+| DD-004 | Camera-following infinite track                                        | Single-loop PID naturally drifts in $x$; following the cart visualizes drift without aborting runs.   | Hard wall stop or wrap-around.              |
 
 ---
 
@@ -202,11 +201,11 @@ flowchart LR
 | Technology / Tool                 | Version                | Purpose                                                 |
 | --------------------------------- | ---------------------- | ------------------------------------------------------- |
 | Python                            | `>=3.12` (local: 3.14) | Physics engine, simulator, UI, `ctypes` host            |
-| C                                 | C99 (`-std=c99`)       | Portable `pid_update()` module (`c/pid.c`)              |
+| `piddy`                           | `0.3.0`                | PID control, native Windows/Linux C99 backend, Python fallback |
 | `uv`                              | Latest compatible      | Python dependency and lockfile management               |
 | `streamlit`                       | Latest compatible      | Interactive web dashboard UI                            |
 | `plotly`                          | Latest compatible      | Time-series charts (Angle vs. Setpoint, P/I/D terms)    |
-| `pytest` / `pytest-cov`           | Latest compatible      | Unit tests, Python-vs-C parity, coverage reporting      |
+| `pytest` / `pytest-cov`           | Latest compatible      | Application tests and coverage reporting                |
 | `ruff` / `pyright` / `pre-commit` | Latest compatible      | Linting, formatting, static type checking, commit hooks |
 
 ---
@@ -215,43 +214,38 @@ flowchart LR
 
 ## 6.1. Development Phases
 
-| Phase              | Description                                                        | Deliverable                            | Status      |
-| ------------------ | ------------------------------------------------------------------ | -------------------------------------- | ----------- |
-| 1. Planning        | Brief analysis, discovery interview, Phase 3 approval              | Approved Project Definition Summary    | Completed   |
-| 2. Documentation   | PSD, PCS, ADR-0001, README, AGENTS.md, `docs/methodology.md`       | Complete documentation suite           | Completed   |
-| 3. Repository Init | Scaffold `src/`, `c/`, `tests/`, `uv`, `ruff`, `pyright`, hooks    | Ready-to-code repo skeleton            | Not Started |
-| 4. Core Engine     | Implement `physics.py`, `pid.py` (Python), `simulator.py`          | Working pure-Python simulation core    | Not Started |
-| 5. C Bridge        | Implement `c/pid.h`, `c/pid.c`, build script, `ctypes` loader      | Verified Python-vs-C PID parity        | Not Started |
-| 6. UI & Visuals    | Implement `explanations.py`, `visuals.py`, `app.py`                | Interactive Batch + Live Streamlit app | Not Started |
-| 7. Verify & Deploy | `>85%` coverage, `ruff`/`pyright`, deploy to `dippi.yudaworks.com` | Verified public web app                | Not Started |
+| Phase              | Description                                                               | Deliverable                            | Status      |
+| ------------------ | ------------------------------------------------------------------------- | -------------------------------------- | ----------- |
+| 1. Planning        | Brief analysis, discovery interview, Phase 3 approval                     | Approved Project Definition Summary    | Completed   |
+| 2. Documentation   | PSD, PCS, ADR-0001, README, AGENTS.md, `docs/methodology.md`              | Complete documentation suite           | Completed   |
+| 3. Repository Init | Scaffold `src/`, `c/`, `tests/`, `uv`, `ruff`, `pyright`, hooks           | Ready-to-code repo skeleton            | Not Started |
+| 4. Core Engine     | Integrate the Piddy package directly in `simulator.py`                    | Controller integrated                  | Completed   |
+| 5. Controller      | Add published `piddy` dependency and verify package backends              | Piddy controller integration           | Completed   |
+| 6. UI & Visuals    | Implement `explanations.py`, `visuals.py`, `app.py`                       | Interactive Batch + Live Streamlit app | Not Started |
+| 7. Verify & Deploy | `>85%` coverage, `ruff`/`pyright`, deploy to `dippi.yudaworks.com`        | Verified public web app                | Not Started |
 
 ## 6.2. Project Structure
 
 ```text
 inverted-pendulum-pid/
-├── c/
-│   ├── pid.h
-│   ├── pid.c
-│   └── build.py              # Optional helper to compile .dll (Windows) / .so (Linux)
 ├── src/
 │   └── inverted_pendulum_pid/
 │       ├── __init__.py
 │       ├── physics.py
-│       ├── pid.py
 │       ├── simulator.py
 │       ├── visuals.py
 │       ├── explanations.py
 │       └── app.py
 ├── tests/
 │   ├── test_physics.py
-│   ├── test_pid.py           # Includes Python-vs-C parity when shared lib exists
 │   └── test_simulator.py
 ├── docs/
 │   ├── PROJECT_SPECIFICATION.md
 │   ├── PROJECT_CODING_STANDARDS.md
 │   ├── methodology.md
 │   └── adr/
-│       └── 0001-pure-python-physics-and-c-pid-bridge.md
+│       ├── 0001-pure-python-physics-and-c-pid-bridge.md
+│       └── 0003-adopt-piddy-controller-core.md
 ├── AGENTS.md
 ├── SOFTWARE_DEVELOPMENT_GUIDELINES.md
 ├── README.md
@@ -268,43 +262,43 @@ inverted-pendulum-pid/
 
 ## 7.1. Test Plan
 
-| Test ID | Requirement ID  | Test Description                                                                           | Expected Result                                                      | Status  |
-| ------- | --------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------- |
-| TST-001 | FR-001          | Verify decoupled accelerations ($\ddot{\theta}, \ddot{x}$) at upright equilibrium and tilt | Zero acceleration at $\theta=0, \dot{\theta}=0, F=0$; correct signs  | Pending |
-| TST-002 | FR-002, NFR-003 | Compare RK4 vs. Euler step accuracy and verify stability at $\Delta t = 0.01\text{ s}$     | RK4 preserves accuracy and does not diverge under default gains      | Pending |
-| TST-003 | FR-003          | Verify P, I, D terms, anti-windup clamping ($[-I_{\max}, I_{\max}]$), and force saturation | Outputs match hand-calculated values within `1e-9`                   | Pending |
-| TST-004 | FR-004, NFR-002 | Run identical input sequence through pure-Python PID and `c/pid.c` via `ctypes`            | Outputs match within `1e-9`; fallback triggers cleanly if lib absent | Pending |
-| TST-005 | NFR-001         | Inspect imports of `physics.py`, `pid.py`, `simulator.py`, `explanations.py`               | Zero `numpy`, `scipy`, `streamlit`, or `plotly` imports              | Pending |
-| TST-006 | NFR-004         | Run `uv run pytest --cov=inverted_pendulum_pid`                                            | Line coverage `>85%` on `physics.py` and `pid.py`                    | Pending |
+| Test ID | Requirement ID  | Test Description                                                                           | Expected Result                                                     | Status  |
+| ------- | --------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- | ------- |
+| TST-001 | FR-001          | Verify decoupled accelerations ($\ddot{\theta}, \ddot{x}$) at upright equilibrium and tilt | Zero acceleration at $\theta=0, \dot{\theta}=0, F=0$; correct signs | Pending |
+| TST-002 | FR-002, NFR-003 | Compare RK4 vs. Euler step accuracy and verify stability at $\Delta t = 0.01\text{ s}$     | RK4 preserves accuracy and does not diverge under default gains     | Pending |
+| TST-003 | FR-003          | Verify simulator records Piddy output and P/I/D terms                                      | Terms and output are finite and match Piddy's returned result       | Pending |
+| TST-004 | FR-004, NFR-002 | Verify app integration and backend reporting through Piddy's public API                   | Controller calls and backend reporting operate correctly            | Pending |
+| TST-005 | NFR-001         | Inspect imports of core modules                                                            | No prohibited heavy dependencies in core; Piddy is declared         | Pending |
+| TST-006 | NFR-004         | Run `uv run pytest --cov=inverted_pendulum_pid`                                            | Line coverage `>85%` on `physics.py` and `simulator.py`              | Pending |
 
 ## 7.2. Requirements Traceability
 
-| Requirement ID | Design / Component         | Implementation Reference               | Test ID          |
-| -------------- | -------------------------- | -------------------------------------- | ---------------- |
-| FR-001, FR-002 | Physics & Integrators      | `physics.py`                           | TST-001, TST-002 |
-| FR-003         | Pure-Python PID Controller | `pid.py`                               | TST-003          |
-| FR-004         | C99 PID Bridge             | `c/pid.c`, `pid.py`                    | TST-004          |
-| FR-005–FR-010  | Simulator, Visuals & UI    | `simulator.py`, `visuals.py`, `app.py` | Inspection       |
-| NFR-001        | Zero Heavy Deps            | Core modules                           | TST-005          |
-| NFR-004        | Coverage & Quality         | `tests/`                               | TST-006          |
+| Requirement ID | Design / Component        | Implementation Reference               | Test ID          |
+| -------------- | ------------------------- | -------------------------------------- | ---------------- |
+| FR-001, FR-002 | Physics & Integrators     | `physics.py`                           | TST-001, TST-002 |
+| FR-003         | Piddy Controller          | `piddy` package                        | TST-003          |
+| FR-004         | Piddy package integration | `piddy` dependency, simulator           | TST-004          |
+| FR-005–FR-010  | Simulator, Visuals & UI   | `simulator.py`, `visuals.py`, `app.py` | Inspection       |
+| NFR-001        | Zero Heavy Deps           | Core modules                           | TST-005          |
+| NFR-004        | Coverage & Quality        | `tests/`                               | TST-006          |
 
 ---
 
 # 8. Risks, Assumptions & Constraints
 
-| ID      | Risk                                                      | Probability | Impact | Mitigation Strategy                                                     |
-| ------- | --------------------------------------------------------- | ----------- | ------ | ----------------------------------------------------------------------- |
-| RSK-001 | Streamlit Cloud lacks `gcc` or fails to compile `c/pid.c` | Medium      | Low    | Automatic graceful fallback to pure-Python `PIDController` + UI badge.  |
-| RSK-002 | Real-time Streamlit rerun mode feels choppy in browsers   | Medium      | Low    | Default to **Batch Simulation** with smooth HTML5 `<canvas>` playback.  |
-| RSK-003 | Visual pole length mismatches half-length $L$ in physics  | Low         | Medium | Explicitly render full length $2L$ in `visuals.py` and verify visually. |
-| RSK-004 | Scope creep past 1–2 day turnaround                       | Medium      | Medium | Keep double pendulum, cascaded $x$-loop, noise, and LQR strictly in v2. |
+| ID      | Risk                                                     | Probability | Impact | Mitigation Strategy                                                     |
+| ------- | -------------------------------------------------------- | ----------- | ------ | ----------------------------------------------------------------------- |
+| RSK-001 | Piddy's compiled backend is unavailable                  | Medium      | Low    | Package-provided pure-Python fallback and UI badge.                     |
+| RSK-002 | Real-time Streamlit rerun mode feels choppy in browsers  | Medium      | Low    | Default to **Batch Simulation** with smooth HTML5 `<canvas>` playback.  |
+| RSK-003 | Visual pole length mismatches half-length $L$ in physics | Low         | Medium | Explicitly render full length $2L$ in `visuals.py` and verify visually. |
+| RSK-004 | Scope creep past 1–2 day turnaround                      | Medium      | Medium | Keep double pendulum, cascaded $x$-loop, noise, and LQR strictly in v2. |
 
 ---
 
 # 9. Limitations & Future Improvements
 
 - **v1 Limitations:** Single-loop PID balances $\theta$ but allows cart position $x$ to drift; no friction, air drag, or sensor noise modeled.
-- **v2 Roadmap:** Double inverted pendulum mode, cascaded/dual PID loop ($x$ + $\theta$), friction & sensor noise, LQR comparison, and direct deployment of `c/pid.c` to ESP32/Arduino/STM32.
+- **v2 Roadmap:** Double inverted pendulum mode, cascaded/dual PID loop ($x$ + $\theta$), friction & sensor noise, and LQR comparison.
 
 ---
 
@@ -312,7 +306,7 @@ inverted-pendulum-pid/
 
 - `docs/methodology.md` — Lagrangian derivation, decoupled accelerations, Euler/RK4, and PID safeguards.
 - `docs/PROJECT_CODING_STANDARDS.md` — Python 3.12+ and C99/`ctypes` coding conventions.
-- `docs/adr/0001-pure-python-physics-and-c-pid-bridge.md` — Hybrid Python + C decision record.
+- `docs/adr/0003-adopt-piddy-controller-core.md` — Piddy controller adoption and migration decision.
 
 ---
 

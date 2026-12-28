@@ -5,9 +5,9 @@ from __future__ import annotations
 import math
 
 import pytest
+from piddy import PIDController
 
 from inverted_pendulum_pid.physics import PendulumParams, PendulumState
-from inverted_pendulum_pid.pid import PIDController
 from inverted_pendulum_pid.simulator import (
     SimulationConfig,
     run_batch_simulation,
@@ -24,7 +24,7 @@ def test_simulation_config_rejects_non_positive_values() -> None:
 
 
 def test_step_simulation_rejects_non_positive_dt() -> None:
-    ctrl = PIDController(kp=40.0, prefer_c=False)
+    ctrl = PIDController(kp=40.0, ki=0.0, kd=0.0)
     params = PendulumParams()
     with pytest.raises(ValueError, match="dt"):
         step_simulation(
@@ -37,7 +37,7 @@ def test_step_simulation_rejects_non_positive_dt() -> None:
 
 
 def test_batch_simulation_length_and_time_progression() -> None:
-    ctrl = PIDController(kp=50.0, ki=0.0, kd=10.0, prefer_c=False)
+    ctrl = PIDController(kp=50.0, ki=0.0, kd=10.0)
     params = PendulumParams()
     config = SimulationConfig(dt=0.01, duration=1.0)
 
@@ -58,9 +58,8 @@ def test_batch_simulation_stabilizes_upright_pendulum() -> None:
         kp=60.0,
         ki=0.0,
         kd=12.0,
-        i_limit=10.0,
-        out_limit=50.0,
-        prefer_c=False,
+        out_min=-50.0,
+        out_max=50.0,
     )
     params = PendulumParams()
     config = SimulationConfig(
@@ -82,7 +81,7 @@ def test_batch_simulation_stabilizes_upright_pendulum() -> None:
 
 
 def test_batch_simulation_applies_disturbance_window() -> None:
-    ctrl = PIDController(kp=60.0, ki=0.0, kd=12.0, prefer_c=False)
+    ctrl = PIDController(kp=60.0, ki=0.0, kd=12.0)
     params = PendulumParams()
     config = SimulationConfig(dt=0.01, duration=0.5)
 
@@ -107,7 +106,7 @@ def test_wrap_angle_bounds_to_pi() -> None:
 
 
 def test_swing_up_starts_in_swing_up_mode_and_pumps_energy() -> None:
-    ctrl = PIDController(kp=60.0, ki=0.0, kd=12.0, prefer_c=False)
+    ctrl = PIDController(kp=60.0, ki=0.0, kd=12.0)
     params = PendulumParams()
     config = SimulationConfig(
         dt=0.01,

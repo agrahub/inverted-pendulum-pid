@@ -19,9 +19,9 @@ ENGINE_BADGE_PYTHON = "Engine: Pure Python"
 
 OVERVIEW_BLURB = (
     "Balance a single inverted pendulum on a frictionless cart using a "
-    "from-scratch discrete PID controller. Physics and integration (RK4 / "
-    "Euler) run in pure Python with zero heavy math libraries; the PID loop "
-    "delegates to a portable C99 module via ctypes when compiled."
+    "the Piddy discrete PID controller. Physics and integration (RK4 / Euler) "
+    "run in pure Python with zero heavy math libraries; the PID loop delegates "
+    "to Piddy's portable C99 module via ctypes when compiled."
 )
 
 CART_DRIFT_NOTE = (
@@ -44,11 +44,12 @@ MATH_SUMMARY_MD = (
     r"\frac{F + mL\left(\dot{\theta}^2 s - \ddot{\theta} c\right)}{M+m}$$"
     "\n\n"
     "### Discrete PID Control Law\n"
-    r"Error is defined as $e_k = \theta_k - \theta_{\text{target}}$ so that "
-    r"tilting right ($\theta > 0$) produces a positive force pushing the cart "
-    "right:\n\n"
-    r"$$F_k = K_p e_k + K_i \sum e_j \Delta t + "
-    r"K_d \frac{e_k - e_{k-1}}{\Delta t}$$"
+    "Piddy defines error as $e_k = r_k - y_k$, and defaults to derivative-on-"
+    "measurement to avoid derivative kick on setpoint changes. It applies a "
+    "first-order derivative filter when $\\tau > 0$ and conditionally freezes "
+    "the integrator when output saturation would increase windup:\n\n"
+    r"$$u_k = K_p e_k + K_i I_k + K_d d_k, \qquad "
+    r"I_k = I_{k-1} + e_k \Delta t$$"
 )
 
 TOOLTIPS: dict[str, str] = {
@@ -58,11 +59,12 @@ TOOLTIPS: dict[str, str] = {
     ),
     "ki": (
         "Integral gain: accumulates past error over time to fight persistent "
-        "offset. Clamped to [-I_max, I_max] to prevent integral windup."
+        "offset. Piddy conditionally freezes integration when saturation would "
+        "increase windup."
     ),
     "kd": (
-        "Derivative gain: reacts to how fast the angle error is changing, "
-        "acting like a damper to reduce overshoot and oscillations."
+        "Derivative gain: defaults to reacting to measured-angle velocity, "
+        "acting like a damper without setpoint derivative kick."
     ),
     "integrator": (
         "RK4 evaluates derivatives 4 times per step for high accuracy and "
@@ -127,10 +129,10 @@ def engine_status_note(using_c: bool) -> str:
     """Return a concise caption explaining why the active backend is selected."""
     if using_c:
         return (
-            "Running compiled C99 pid_update() via ctypes "
+            "Running the compiled Piddy C99 pid_update() via ctypes "
             "(portable to ESP32 / Arduino / STM32)."
         )
     return (
-        "Compiled C99 library not found; running the equivalent pure-Python "
-        "PID fallback."
+        "Piddy's compiled C99 library is not installed; using Piddy's "
+        "pure-Python backend. The `piddy` package is installed."
     )

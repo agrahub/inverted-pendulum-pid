@@ -6,13 +6,14 @@ import math
 from dataclasses import dataclass
 from typing import Literal
 
+from piddy import PIDController
+
 from inverted_pendulum_pid.physics import (
     IntegratorName,
     PendulumParams,
     PendulumState,
     step_state,
 )
-from inverted_pendulum_pid.pid import PIDController
 
 ControlMode = Literal["swing_up_balance", "balance_only"]
 PhaseName = Literal["swing_up", "balance"]
@@ -28,6 +29,7 @@ DEFAULT_MAX_TARGET_ANGLE_RAD = math.radians(2.0)  # max lean to recenter
 DEFAULT_CENTER_DEADBAND_M = 0.05  # stop nudging once within ±5 cm
 DEFAULT_BALANCE_GATE_RAD = math.radians(3.0)  # balance first threshold
 DEFAULT_BALANCE_GATE_RATE = 0.3  # rad/s max angular rate to allow recentering
+DEFAULT_FORCE_LIMIT = 50.0
 
 
 def wrap_angle(theta: float) -> float:
@@ -147,7 +149,7 @@ def step_simulation(
             state,
             params,
             gain=swing_up_gain,
-            out_limit=controller.out_limit,
+            out_limit=DEFAULT_FORCE_LIMIT,
         )
         p_term = 0.0
         i_term = 0.0
@@ -174,14 +176,14 @@ def step_simulation(
             pos_bias = 0.0
 
         effective_setpoint = setpoint + pos_bias
-        pid_out = controller.update(
-            setpoint=effective_setpoint, measured=wrapped_theta, dt=dt
+        pid_result = controller.update(
+            setpoint=-effective_setpoint, measurement=-wrapped_theta, dt=dt
         )
-        ctrl_force = pid_out.output
-        p_term = pid_out.p_term
-        i_term = pid_out.i_term
-        d_term = pid_out.d_term
-        error = pid_out.error
+        ctrl_force = pid_result.output
+        p_term = pid_result.p
+        i_term = pid_result.i
+        d_term = pid_result.d
+        error = wrapped_theta - effective_setpoint
 
     total_force = ctrl_force + disturbance
     next_state = step_state(

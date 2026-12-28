@@ -8,7 +8,7 @@ from pathlib import Path
 SRC_DIR = Path(__file__).resolve().parents[1] / "src" / "inverted_pendulum_pid"
 
 FORBIDDEN_HEAVY_DEPS = {"numpy", "scipy", "mujoco", "gymnasium", "pandas"}
-CORE_MODULES = ("physics.py", "pid.py", "simulator.py", "explanations.py")
+CORE_MODULES = ("physics.py", "simulator.py", "explanations.py")
 
 
 def _imported_roots(file_path: Path) -> set[str]:

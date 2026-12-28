@@ -48,7 +48,7 @@ def build_angle_chart(frames: Sequence[SimulationFrame]) -> go.Figure:
 
 
 def build_pid_terms_chart(frames: Sequence[SimulationFrame]) -> go.Figure:
-    """Build a Plotly chart showing P, I, D terms and total applied force."""
+    """Build a Plotly chart showing P/I/D contributions and total force."""
     times = [f.time for f in frames]
     p_terms = [f.p_term for f in frames]
     i_terms = [f.i_term for f in frames]

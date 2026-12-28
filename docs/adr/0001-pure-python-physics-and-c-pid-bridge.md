@@ -17,13 +17,13 @@
 | Project Name   | Inverted Pendulum PID                                   |
 | Decision Title | Pure-Python Physics Engine with Optional C99 PID Bridge |
 | ADR Version    | 1.0.0                                                   |
-| Status         | Accepted                                                |
+| Status         | Superseded by ADR-0003                                  |
 | Author         | Agra Yuda                                               |
 | Created Date   | 2026-12-28                                              |
 | Last Updated   | 2026-12-28                                              |
 | Supersedes     | N/A                                                     |
-| Superseded By  | N/A                                                     |
-| Related ADRs   | N/A                                                     |
+| Superseded By  | ADR-0003                                                |
+| Related ADRs   | ADR-0003                                                |
 
 ---
 
@@ -171,8 +171,9 @@ Revisit this decision if:
 | Document                 | Reference                          | Relationship                                                                      |
 | ------------------------ | ---------------------------------- | --------------------------------------------------------------------------------- |
 | Project Specification    | `docs/PROJECT_SPECIFICATION.md`    | Documents `FR-004`, `NFR-001`, `NFR-002`, and `DD-001`/`DD-002`.                  |
-| Project Coding Standards | `docs/PROJECT_CODING_STANDARDS.md` | Defines C99, `ctypes`, and parity-testing conventions.                            |
-| Methodology              | `docs/methodology.md`              | Authoritative Lagrangian and discrete PID equations implemented by both backends. |
+| Project Coding Standards | `docs/PROJECT_CODING_STANDARDS.md` | Current package integration conventions are defined there; this ADR records the superseded local bridge. |
+| Replacement ADR          | `docs/adr/0003-adopt-piddy-controller-core.md` | Replaces the local PID implementation with the published package dependency. |
+| Methodology              | `docs/methodology.md`              | Current Piddy control equations and pendulum derivation. |
 
 ---
 

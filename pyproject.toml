@@ -7,7 +7,7 @@ packages = ["src/inverted_pendulum_pid"]
 
 [project]
 name = "inverted-pendulum-pid"
-version = "0.1.0"
+version = "0.2.0"
 description = "Minimal-dependency single inverted pendulum (cart-pole) simulator and interactive PID dashboard in pure Python, Streamlit, and optional C99 via ctypes."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -16,6 +16,7 @@ authors = [
     { name = "Agra Yuda", email = "hub.agrayuda@gmail.com" },
 ]
 dependencies = [
+    "piddy==0.3.0",
     "plotly",
     "streamlit",
 ]

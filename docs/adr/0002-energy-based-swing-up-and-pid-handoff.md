@@ -23,7 +23,7 @@
 | Last Updated   | 2026-12-28                                                     |
 | Supersedes     | N/A                                                            |
 | Superseded By  | N/A                                                            |
-| Related ADRs   | ADR-0001                                                       |
+| Related ADRs   | ADR-0001, ADR-0003                                            |
 
 ---
 
@@ -31,7 +31,7 @@
 
 ## 1.1. Background
 
-Following initial implementation of the single inverted pendulum simulator (`physics.py`, `pid.py`, `c/pid.c`), the application stabilized small initial tilts around upright ($\theta_0 \approx \pm 8^\circ$). However, the desired primary learning and portfolio demonstration starts the pole **hanging straight down ($\theta_0 = 180^\circ$)** and watches the cart actively swing it up and catch it upright.
+Following initial implementation of the single inverted pendulum simulator and its PID controller, the application stabilized small initial tilts around upright ($\theta_0 \approx \pm 8^\circ$). This ADR records the historical swing-up design; PID ownership is now defined by ADR-0003 and the published Piddy package.
 
 ## 1.2. Problem Statement
 
@@ -39,7 +39,7 @@ A single discrete PID loop around $\theta = 0$ cannot swing a pendulum up from $
 
 ## 1.3. Decision Drivers
 
-- Preserve the existing Lagrangian physics engine (`physics.py`) and portable C99 `pid_update()` bridge (`c/pid.c`) without rewrites.
+- Preserve the existing Lagrangian physics engine (`physics.py`) and use the controller selected by the current PID architecture decision.
 - Keep the simulator pure-Python with zero heavy scientific dependencies (`numpy`/`scipy`).
 - Clearly visualize the swing-up-to-balance handoff for learners and recruiters.
 - Keep the default experience impressive while preserving the simple "Balance Only" mode for basic PID tuning.
@@ -54,7 +54,7 @@ We will adopt a **two-stage hybrid controller** as the default mode (**Swing-Up 
 
 ## 2.2. Decision Rationale
 
-- **Zero changes to `physics.py` and `c/pid.c`:** The nonlinear Lagrangian equations already handle $\theta = \pi$ accurately, and the C99 PID loop remains focused solely on upright stabilization.
+- **No changes to the physics equations:** The nonlinear Lagrangian equations already handle $\theta = \pi$ accurately; the selected PID controller remains focused on upright stabilization.
 - **Classic textbook control architecture:** Energy-based swing-up + linear catch is the standard approach used on physical cart-pole hardware.
 - **Minimal code footprint:** Only `simulator.py`, `visuals.py`, `explanations.py`, and `app.py` need targeted updates.
 
@@ -62,7 +62,7 @@ We will adopt a **two-stage hybrid controller** as the default mode (**Swing-Up 
 
 | Alternative                                    | Advantages                                                         | Disadvantages                                                                      | Reason for Selection / Rejection                                                |
 | ---------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| **Energy-based swing-up + PID catch (hybrid)** | Classic, reliable, zero changes to `physics.py`/`c/pid.c`, clear. | Needs one extra gain ($k_e$) and a catch threshold ($\theta_{\text{catch}}$).      | **Selected** — best fit for learning, portfolio impact, and minimal diff.       |
+| **Energy-based swing-up + PID catch (hybrid)** | Classic, clear two-stage control. | Needs one extra gain ($k_e$) and a catch threshold ($\theta_{\text{catch}}$). | **Selected** — best fit for learning and scope. |
 | **Single PID from $180^\circ$**                | No mode switching logic.                                           | Fails physically to swing up a hanging uniform rod without external pumping.       | **Rejected** — cannot achieve reliable swing-up.                                |
 | **Full trajectory optimization / LQR / MPC**   | Globally optimal swing-up path.                                    | Requires heavy math/optimization libraries (`scipy`/matrix solvers), out of scope. | **Rejected** — violates minimal-dependency goal (deferred LQR note remains v2). |
 
@@ -95,7 +95,7 @@ We will adopt a **two-stage hybrid controller** as the default mode (**Swing-Up 
 
 ## 3.4. Impact on Existing Components
 
-- `physics.py`, `pid.py`, `c/pid.h`, `c/pid.c`: **Unchanged.**
+- `physics.py` and the PID controller implementation: unchanged by this decision at the time it was adopted.
 - `simulator.py`: Add angle wrapping, energy calculation, swing-up law, and per-frame `mode` field.
 - `visuals.py`: Center track rail vertically to show hanging pole cleanly.
 - `app.py`: Default to Swing-Up + Balance at $\theta_0 = 180^\circ$ with `[-180, 180]` slider and $k_e$ control.
@@ -161,7 +161,7 @@ Revisit if v2 introduces cascaded cart-position control ($x$-hold) during swing-
 | ------------------------ | ---------------------------------------------------- | ------------------------------------------------------- |
 | Project Specification    | `docs/PROJECT_SPECIFICATION.md`                      | Documents `FR-011` and updated `FR-008` slider ranges.  |
 | Methodology              | `docs/methodology.md`                                | Section 7 defines the exact swing-up equations.         |
-| Related ADR              | `docs/adr/0001-pure-python-physics-and-c-pid-bridge.md` | Preserves the pure-Python + C99 PID architecture.       |
+| Related ADR              | `docs/adr/0003-adopt-piddy-controller-core.md` | Defines the current PID package integration used at swing-up handoff. |
 
 ---
 

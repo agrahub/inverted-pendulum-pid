@@ -1,6 +1,8 @@
 # Inverted Pendulum PID
 
-> A minimal-dependency, first-principles single inverted pendulum (cart-pole) physics simulator and interactive PID controller dashboard—written in pure Python + Streamlit with a portable C99 `pid_update()` bridge via `ctypes`.
+**Project version:** `0.2.0`
+
+> A minimal-dependency, first-principles single inverted pendulum (cart-pole) physics simulator and interactive Piddy PID controller dashboard. The app uses Piddy's native C99 backend on Windows/Linux x64 and its Python backend on other platforms.
 
 ---
 
@@ -28,15 +30,15 @@
 
 Learning PID control from textbooks alone often feels abstract, while jumping straight into hardware introduces wiring and sensor-noise issues before the core math clicks. **Inverted Pendulum PID** derives the cart-pole equations of motion from Lagrangian mechanics, integrates them in pure Python (no `numpy` or `scipy`), and lets you tune $K_p$, $K_i$, and $K_d$ visually in your browser.
 
-To bridge software simulation with embedded C/C++ firmware (ESP32, Arduino, STM32), the core `pid_update()` function is also written in standard C99 (`c/pid.c`) and called from Python via `ctypes`—with an automatic pure-Python fallback if the compiled library isn't available.
+The controller comes from the published [`piddy`](https://pypi.org/project/piddy/) package. Piddy 0.3.0 wheels include the C99 backend on Windows x64 and Linux x64; macOS and other unsupported platforms use its pure-Python backend.
 
 ---
 
 # 2. Features
 
 - **First-Principles Pure-Python Physics:** Coupled Lagrangian accelerations ($\ddot{\theta}, \ddot{x}$) using half-length $L$ and uniform-rod inertia $I_{\text{cm}} = \frac{1}{3}mL^2$, with RK4 (default) and Euler integrators.
-- **Discrete PID Controller:** Integral anti-windup clamping ($[-I_{\max}, I_{\max}]$) and actuator saturation ($[-F_{\max}, F_{\max}]$).
-- **Portable C99 + `ctypes` Bridge:** Optional compiled `c/pid.c` engine with automatic pure-Python fallback and a live UI engine badge (`Engine: C (ctypes)` vs. `Engine: Pure Python`).
+- **Piddy PID Controller:** Parallel PID with derivative-on-measurement by default, optional derivative-on-error, derivative filtering via `tau`, conditional integration anti-windup, and configurable output limits.
+- **Piddy package integration:** Uses Piddy's optional C99 + `ctypes` backend, pure-Python fallback, and live UI engine badge (`Engine: C (ctypes)` vs. `Engine: Pure Python`).
 - **Dual Simulation Modes:** **Batch Simulation** (default — instant compute + smooth HTML5 `<canvas>` playback + static Plotly charts) and optional **Real-Time Live Loop**.
 - **Camera-Following Track:** Infinite track with scrolling grid markers so single-loop cart drift is clearly visible.
 - **Educational Visuals:** Actual vs. Setpoint chart, P/I/D term breakdown chart, and inline _"Try this experiment"_ prompts.
@@ -58,9 +60,9 @@ flowchart LR
     U["User / Browser"] --> UI["app.py (Streamlit UI)"]
     UI --> SIM["simulator.py"]
     SIM --> PHYS["physics.py (Pure Python Lagrangian + RK4/Euler)"]
-    SIM --> PID["pid.py (PIDController Facade)"]
-    PID -.->|"ctypes"| CPID["c/pid.c (C99)"]
-    PID -.->|"fallback"| PYPID["Pure Python PID"]
+    SIM --> PID["piddy.PIDController"]
+    PID -->|"native wheel available"| CPID["Piddy C99 via ctypes"]
+    PID -.->|"unsupported platform / unavailable library"| PYPID["Piddy Python fallback"]
     SIM --> VIS["visuals.py (HTML5 Canvas + Plotly)"]
     VIS --> UI
 ```
@@ -71,15 +73,15 @@ Full Lagrangian derivation and discrete PID equations are documented in [docs/me
 
 # 5. Technology Stack
 
-| Technology / Tool                 | Version                | Purpose                                              |
-| --------------------------------- | ---------------------- | ---------------------------------------------------- |
-| Python                            | `>=3.12` (local: 3.14) | Physics, integration, simulation loop, `ctypes` host |
-| C                                 | C99                    | Portable `pid_update()` module (`c/pid.c`)           |
-| `uv`                              | Latest compatible      | Environment and lockfile management                  |
-| `streamlit`                       | Latest compatible      | Interactive web dashboard UI                         |
-| `plotly`                          | Latest compatible      | Time-series and P/I/D contribution charts            |
-| `pytest` / `pytest-cov`           | Latest compatible      | Automated testing and Python-vs-C parity             |
-| `ruff` / `pyright` / `pre-commit` | Latest compatible      | Linting, formatting, static typing, commit hooks     |
+| Technology / Tool                 | Version                | Purpose                                               |
+| --------------------------------- | ---------------------- | ----------------------------------------------------- |
+| Python                            | `>=3.12` (local: 3.14) | Physics, integration, simulation loop, `ctypes` host  |
+| `piddy`                           | `0.3.0`                | PID controller, native Windows/Linux C99 wheels, Python fallback |
+| `uv`                              | Latest compatible      | Environment and lockfile management                   |
+| `streamlit`                       | Latest compatible      | Interactive web dashboard UI                          |
+| `plotly`                          | Latest compatible      | Time-series and P/I/D contribution charts             |
+| `pytest` / `pytest-cov`           | Latest compatible      | Application integration, physics, and simulation tests |
+| `ruff` / `pyright` / `pre-commit` | Latest compatible      | Linting, formatting, static typing, commit hooks      |
 
 ---
 
@@ -88,7 +90,6 @@ Full Lagrangian derivation and discrete PID equations are documented in [docs/me
 - `uv`
 - Python `>=3.12`
 - Git
-- _(Optional)_ A C99 compiler (`gcc` or `clang`) to compile `c/pid.c`
 
 ---
 
@@ -99,12 +100,6 @@ git clone https://github.com/agrahub/inverted-pendulum-pid.git
 cd inverted-pendulum-pid
 uv sync
 uv run pre-commit install
-```
-
-_(Optional — compile the C99 PID library once `c/build.py` is created during repo initialization:)_
-
-```bash
-uv run python c/build.py
 ```
 
 ---
@@ -122,15 +117,10 @@ uv run streamlit run src/inverted_pendulum_pid/app.py
 
 ```text
 inverted-pendulum-pid/
-├── c/
-│   ├── pid.h
-│   ├── pid.c
-│   └── build.py
 ├── src/
 │   └── inverted_pendulum_pid/
 │       ├── __init__.py
 │       ├── physics.py
-│       ├── pid.py
 │       ├── simulator.py
 │       ├── visuals.py
 │       ├── explanations.py
@@ -152,13 +142,13 @@ inverted-pendulum-pid/
 
 # 10. Documentation
 
-| Document                                                          | Description                                                                 |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| [Methodology & Math](docs/methodology.md)                         | Lagrangian derivation, decoupled accelerations, RK4/Euler, PID safeguards.  |
-| [Project Specification](docs/PROJECT_SPECIFICATION.md)            | Requirements (`FR-*`, `NFR-*`), scope, architecture, and verification plan. |
-| [Project Coding Standards](docs/PROJECT_CODING_STANDARDS.md)      | Python 3.12+, C99, `ctypes`, formatting, and testing conventions.           |
-| [ADR-0001](docs/adr/0001-pure-python-physics-and-c-pid-bridge.md) | Rationale for pure-Python physics + optional C99 PID bridge.                |
-| [AI Agent Instructions](AGENTS.md)                                | Workflow and guardrails for AI coding agents.                               |
+| Document                                                     | Description                                                                 |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| [Methodology & Math](docs/methodology.md)                    | Lagrangian derivation, decoupled accelerations, RK4/Euler, PID safeguards.  |
+| [Project Specification](docs/PROJECT_SPECIFICATION.md)       | Requirements (`FR-*`, `NFR-*`), scope, architecture, and verification plan. |
+| [Project Coding Standards](docs/PROJECT_CODING_STANDARDS.md) | Python 3.12+, C99, `ctypes`, formatting, and testing conventions.           |
+| [ADR-0003](docs/adr/0003-adopt-piddy-controller-core.md)     | Decision to adopt the Piddy controller core and API.                        |
+| [AI Agent Instructions](AGENTS.md)                           | Workflow and guardrails for AI coding agents.                               |
 
 ---
 
@@ -174,14 +164,14 @@ uv run pyright
 
 # 12. Deployment
 
-Target platform: **Streamlit Community Cloud** connected to this GitHub repository, routed through **Cloudflare** at `https://dippi.yudaworks.com`. If a compiled `.so` is not present on the cloud host, the app automatically falls back to the pure-Python PID engine.
+Target platform: **Streamlit Community Cloud** connected to this GitHub repository, routed through **Cloudflare** at `https://dippi.yudaworks.com`. Piddy 0.3.0 uses its compiled C99 backend on supported Windows x64 and Linux x64 wheels; macOS and other unsupported platforms use its pure-Python implementation.
 
 ---
 
 # 13. Limitations & Roadmap
 
 - **Current limitations:** Single-loop PID balances $\theta$ but allows cart position $x$ to drift; no friction or sensor noise modeled.
-- **v2 Roadmap:** Double inverted pendulum mode, cascaded/dual PID loop ($x$ + $\theta$), friction & sensor noise, LQR comparison, and direct deployment of `c/pid.c` to ESP32/Arduino/STM32.
+- **v2 Roadmap:** Double inverted pendulum mode, cascaded/dual PID loop ($x$ + $\theta$), friction & sensor noise, and LQR comparison.
 
 ---
 

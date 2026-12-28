@@ -15,7 +15,7 @@
 
 ### 2.1 Purpose
 
-Defines project-specific coding conventions for both the **Python** simulation/UI codebase and the **C99** `pid_update()` module (`c/pid.c`) connected via `ctypes`.
+Defines project-specific coding conventions for the Python simulation/UI codebase and its integration with the published `piddy` package.
 
 ### 2.2 Applicability
 
@@ -41,7 +41,7 @@ Applies to `src/inverted_pendulum_pid/`, `c/`, `tests/`, and configuration files
 | Variables         | `snake_case`       | `snake_case`          | `theta_dot`, `prev_error`              |
 | Constants         | `UPPER_SNAKE_CASE` | `UPPER_SNAKE_CASE`    | `DEFAULT_GRAVITY`, `PID_DEFAULT_LIMIT` |
 | Functions         | `snake_case`       | `snake_case`          | `compute_accelerations`, `pid_update`  |
-| Classes / Structs | `PascalCase`       | `PascalCase`          | `PIDController`, `PidState`            |
+| Classes / Structs | `PascalCase`       | `snake_case_t`        | `PIDController`, `pid_ctrl_t`          |
 | Files / Modules   | `snake_case.py`    | `snake_case.c` / `.h` | `physics.py`, `pid.c`, `pid.h`         |
 
 ### 3.2 Formatting and Style
@@ -54,22 +54,17 @@ Applies to `src/inverted_pendulum_pid/`, `c/`, `tests/`, and configuration files
 ### 4.1 Python
 
 - **Version:** `requires-python = ">=3.12"` (local dev: Python 3.14).
-- **Zero Heavy Math Dependencies:** `physics.py`, `pid.py`, `simulator.py`, and `explanations.py` MUST only use the Python standard library (`math`, `ctypes`, `dataclasses`, `pathlib`, `typing`).
+- **Dependencies:** Core simulation modules MUST avoid heavy scientific and UI packages. `piddy` is the explicit controller dependency.
 - **Type Annotations:** Explicit type annotations on all public functions and dataclasses (`@dataclass(frozen=True)` for immutable state snapshots and outputs).
 - **Quality Tools:** `ruff check`, `ruff format`, `pyright`, and mandatory `pre-commit` hooks (`.pre-commit-config.yaml`).
 
-### 4.2 C (C99 Controller Module)
+### 4.2 Piddy Package Integration
 
-- **Standard:** Strict ANSI/ISO **C99** (`-std=c99`). No compiler extensions or OS-specific headers in `c/pid.c` or `c/pid.h` so the module stays portable across Windows (`.dll`), Linux (`.so`), and embedded C/C++ firmware.
-- **Compiler Warnings:** Must compile cleanly with `-Wall -Wextra -Werror`.
-- **Memory & Safety:** Zero dynamic memory allocation (`malloc`/`free`). Caller owns `PidState` memory. Guard against `NULL` pointers and non-positive `dt <= 0.0`.
-- **ABI Stability:** Export functions cleanly for Windows DLLs (`#ifdef _WIN32 __declspec(dllexport) #endif`) without breaking Linux/embedded builds.
-
-### 4.3 `ctypes` Bridge Conventions (`pid.py`)
-
-- Always declare explicit `argtypes` and `restype` on loaded C functions.
-- Mirror `PidState` field order and types (`ctypes.c_double`) identically to `c/pid.h`.
-- Fail gracefully on `OSError` / missing shared library by falling back to the pure-Python `PIDController` implementation—never crash the Streamlit app on import.
+- Declare `piddy` in `pyproject.toml` and keep `uv.lock` synchronized with `uv add`.
+- Use the package's public `PIDController`, `DerivMode`, and backend helper APIs. Do not duplicate the package's Python or C implementation in this repository.
+- Preserve package semantics: `error = setpoint - measurement`, derivative-on-measurement by default, optional filtering via `tau`, conditional integration anti-windup, and `[out_min, out_max]` saturation.
+- Consume `PIDResult.output`, `.p`, `.i`, and `.d` from Piddy 0.3.0 directly; do not add a local controller adapter.
+- Rely on the Piddy wheel's native C99 backend on Windows x64 and Linux x64. Piddy supplies its pure-Python backend on macOS and other unsupported platforms; this project must not build or copy the Piddy C library.
 
 ## 5. Framework and Library Conventions
 
@@ -78,16 +73,15 @@ Applies to `src/inverted_pendulum_pid/`, `c/`, `tests/`, and configuration files
 
 ## 6. Testing Code Conventions
 
-- Test directory: `tests/` (`test_physics.py`, `test_pid.py`, `test_simulator.py`).
+- Test directory: `tests/` (`test_physics.py`, `test_simulator.py`). PID algorithm tests are maintained by the Piddy package.
 - Verify floating-point accuracy using `math.isclose(..., abs_tol=1e-9)` or `pytest.approx`.
-- **Python-vs-C Parity Tests:** `test_pid.py` MUST test both the pure-Python backend and, whenever the compiled shared library is available, assert output parity with `c/pid.c` via `ctypes` within `1e-9`.
-- Run coverage with `uv run pytest --cov=inverted_pendulum_pid --cov-report=term-missing` (target `>85%` on `physics.py` and `pid.py`).
+- Run coverage with `uv run pytest --cov=inverted_pendulum_pid --cov-report=term-missing` (target `>85%` on `physics.py` and `simulator.py`).
 
 ## 7. Project-Specific Implementation Restrictions
 
 - Do not introduce `numpy`, `scipy`, `mujoco`, or `gymnasium`.
 - Do not use raw `pip` or `venv` commands; use `uv` exclusively.
-- Do not commit compiled `.dll` or `.so` binaries unless explicitly required for deployment (prefer building locally or via helper script `c/build.py`).
+- Do not duplicate or vendor Piddy's C source in this repository.
 
 ## 8. Document Revision History
 
