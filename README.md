@@ -46,7 +46,8 @@ To bridge software simulation with embedded C/C++ firmware (ESP32, Arduino, STM3
 
 # 3. Demo / Screenshots
 
-- **Live Demo:** [https://dippi.yudaworks.com](https://dippi.yudaworks.com) _(placeholder — live after deployment)_
+- **Live Demo:** [https://dippi.yudaworks.com](https://dippi.yudaworks.com)
+- **Screenshots:** ![Dashboard Overview](docs/assets/overview.png)
 
 ---
 
