@@ -2,96 +2,39 @@
 
 ## 1. Project Context
 
-- **Project Name:** [Project Name]
-- **Project Description:** [Brief project description]
+- **Project Name:** Inverted Pendulum PID (`inverted-pendulum-pid`)
+- **Project Description:** Minimal-dependency single inverted pendulum (cart-pole) simulator in pure Python with a Streamlit UI and an optional C99 `pid_update()` controller bridged via `ctypes`.
 - **Project Specification:** `docs/PROJECT_SPECIFICATION.md`
 
 Before performing significant work, understand the relevant project context and existing implementation.
 
 ## 2. Documentation References
 
-Consult the following documents when relevant to the task.
-
-| Document                             | When to Consult                                                        |
-| ------------------------------------ | ---------------------------------------------------------------------- |
-| `README.md`                          | Understanding the project, installation, configuration, and usage.     |
-| `docs/PROJECT_SPECIFICATION.md`      | Understanding requirements, scope, constraints, and expected behavior. |
-| `docs/PROJECT_CODING_STANDARDS.md`   | Understanding project-specific coding conventions.                     |
-| `docs/adr/`                          | Understanding existing architectural and technical decisions.          |
-| `SOFTWARE_DEVELOPMENT_GUIDELINES.md` | Understanding general software engineering principles.                 |
-
-Do not read every document indiscriminately. Consult only the information necessary for the task.
-
-If a referenced document is unavailable, do not assume its contents. Continue using available information and identify the missing reference when relevant.
+| Document                             | When to Consult                                                                             |
+| ------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `README.md`                          | Understanding the project, installation, configuration, and usage.                          |
+| `docs/PROJECT_SPECIFICATION.md`      | Understanding requirements (`FR-*`, `NFR-*`), scope, constraints, and architecture.         |
+| `docs/PROJECT_CODING_STANDARDS.md`   | Understanding Python 3.12+, C99, `ctypes`, `ruff`, `pyright`, and `pytest` conventions.     |
+| `docs/methodology.md`                | Verifying Lagrangian equations, half-length $L$ conventions, RK4/Euler, and PID safeguards. |
+| `docs/adr/`                          | Understanding architectural decisions (pure-Python physics + C99 PID bridge).               |
+| `SOFTWARE_DEVELOPMENT_GUIDELINES.md` | Understanding general software engineering principles.                                      |
 
 ## 3. Task Execution Workflow
 
-For each task, follow this general workflow:
+1. **Understand:** Identify requested outcome, inspect relevant Python (`src/inverted_pendulum_pid/`) and/or C (`c/`) files, and consult applicable docs.
+2. **Plan:** Determine affected files and avoid changes outside requested scope.
+3. **Implement:** Follow `docs/PROJECT_CODING_STANDARDS.md`. Keep core modules free of `numpy`, `scipy`, `streamlit`, and `plotly`. Keep `c/pid.c` strictly C99 with zero dynamic allocation. Use `uv add` for Python dependencies so `pyproject.toml` and `uv.lock` stay synchronized.
+4. **Verify:** Run `uv run pytest --cov=inverted_pendulum_pid --cov-report=term-missing`, `uv run ruff check .`, and `uv run pyright`. When modifying `c/pid.c` or `c/pid.h`, recompile with `-std=c99 -Wall -Wextra -Werror` and confirm Python-vs-C parity tests pass.
+5. **Report:** Summarize changes, files touched, verification results, and any remaining limitations.
 
-### 3.1 Understand
+## 4. Change and Operation Boundaries
 
-- Identify the requested outcome and scope.
-- Inspect the relevant existing implementation.
-- Consult applicable project documentation.
-- Identify dependencies, constraints, and potential impacts.
-- Clarify significant ambiguities before proceeding.
-
-### 3.2 Plan
-
-- Determine the necessary changes.
-- Identify affected files and components.
-- Consider existing implementations before introducing new ones.
-- Avoid unnecessary changes outside the requested scope.
-
-### 3.3 Implement
-
-- Follow the applicable project documentation and established conventions.
-- Preserve existing functionality unless a change is explicitly required.
-- Avoid introducing unrelated modifications.
-- Do not make assumptions about undocumented behavior when clarification is necessary.
-
-### 3.4 Verify
-
-- Run relevant tests and quality checks.
-- Inspect the resulting changes.
-- Investigate failures rather than ignoring them.
-- Verify that the implementation satisfies the requested outcome.
-
-### 3.5 Report
-
-Provide a concise completion summary containing:
-
-- Changes implemented.
-- Important files modified or created.
-- Tests and verification performed, including their results.
-- Remaining issues, assumptions, or limitations.
-
-## 4. Documentation and Decision Management
-
-- Consult the PSD before implementing significant changes to project requirements or scope.
-- Consult relevant ADRs before modifying established architectural decisions.
-- Create an ADR for significant new architectural or technical decisions.
-- Update the PSD when documented requirements or project scope change.
-- Update the README when project setup, configuration, or usage instructions change.
-- Follow PCS for implementation-specific coding conventions.
-
-Avoid duplicating information already maintained in other project documents.
-
-## 5. Change and Operation Boundaries
-
-- Limit changes to the requested scope.
-- Do not overwrite or delete existing work without justification.
-- Do not introduce unnecessary dependencies or architectural changes.
+- Use `uv` for all Python environment, dependency, and execution commands (`uv run`, `uv add`, `uv sync`).
+- Do not introduce heavy scientific dependencies (`numpy`, `scipy`, `mujoco`, `gymnasium`).
+- Do not pull v2 features (double pendulum, cascaded $x$-loop, noise, LQR) into v1 unrequested.
 - Do not commit, push, publish, deploy, or perform destructive operations without explicit authorization.
-- Do not claim that an action or verification succeeded unless it was actually completed.
+- Never claim tests or compiler checks passed unless actually executed.
 
-## 6. Completion Criteria
+## 5. Completion Criteria
 
-A task is complete when:
-
-- The requested implementation or modification has been performed.
-- Relevant verification has been completed.
-- Necessary documentation updates have been made.
-- Remaining issues and limitations have been reported.
-
-If any of these conditions cannot be satisfied, clearly communicate what remains incomplete.
+A task is complete when requested changes are implemented, relevant Python/C checks and tests pass, affected documentation is updated, and remaining issues or limitations are reported.

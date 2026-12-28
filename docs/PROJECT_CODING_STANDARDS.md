@@ -2,33 +2,24 @@
 
 ## 1. Document Control
 
-| Field            | Description                        |
-| ---------------- | ---------------------------------- |
-| Document Name    | Project Coding Standards           |
-| Project Name     | [Project Name]                     |
-| Document Version | [Version]                          |
-| Status           | [Draft / Active / Deprecated]      |
-| Last Updated     | [YYYY-MM-DD]                       |
-| Maintained By    | [Individual / Team / Organization] |
+| Field            | Description              |
+| ---------------- | ------------------------ |
+| Document Name    | Project Coding Standards |
+| Project Name     | Inverted Pendulum PID    |
+| Document Version | 1.0.0                    |
+| Status           | Approved                 |
+| Last Updated     | 2026-12-28               |
+| Maintained By    | Agra Yuda                |
 
 ## 2. Purpose and Scope
 
 ### 2.1 Purpose
 
-This document defines the programming conventions, implementation rules, and code quality standards specific to this project's codebase.
-
-Its purpose is to maintain consistency, readability, and maintainability across the implementation.
+Defines project-specific coding conventions for both the **Python** simulation/UI codebase and the **C99** `pid_update()` module (`c/pid.c`) connected via `ctypes`.
 
 ### 2.2 Applicability
 
-These standards apply to relevant implementation artifacts, including:
-
-- Application source code.
-- Tests and test utilities.
-- Scripts and automation code.
-- Project-specific configuration code.
-
-Only include standards relevant to the project's actual implementation.
+Applies to `src/inverted_pendulum_pid/`, `c/`, `tests/`, and configuration files.
 
 ### 2.3 Relationship with Other Documents
 
@@ -36,190 +27,70 @@ Only include standards relevant to the project's actual implementation.
 | ------------------------------------ | ----------------------------------------------- |
 | `AGENTS.md`                          | Instructions and workflow for AI coding agents. |
 | `SOFTWARE_DEVELOPMENT_GUIDELINES.md` | General software engineering principles.        |
-| `PROJECT_SPECIFICATION.md`           | Project requirements and specifications.        |
+| `docs/PROJECT_SPECIFICATION.md`      | Project requirements and specifications.        |
+| `docs/methodology.md`                | Mathematical derivations and equations.         |
 | `README.md`                          | Project overview, setup, and usage.             |
 | `docs/adr/`                          | Architectural and technical decision records.   |
-
-This document complements these references and does not replace their responsibilities.
 
 ## 3. General Coding Conventions
 
 ### 3.1 Naming Conventions
 
-Define naming conventions for relevant code elements.
-
-| Element            | Convention   | Example   |
-| ------------------ | ------------ | --------- |
-| Variables          | [Convention] | [Example] |
-| Constants          | [Convention] | [Example] |
-| Functions          | [Convention] | [Example] |
-| Classes            | [Convention] | [Example] |
-| Modules / Files    | [Convention] | [Example] |
-| Interfaces / Types | [Convention] | [Example] |
-| Packages           | [Convention] | [Example] |
+| Element           | Python Convention  | C99 Convention        | Example                                |
+| ----------------- | ------------------ | --------------------- | -------------------------------------- |
+| Variables         | `snake_case`       | `snake_case`          | `theta_dot`, `prev_error`              |
+| Constants         | `UPPER_SNAKE_CASE` | `UPPER_SNAKE_CASE`    | `DEFAULT_GRAVITY`, `PID_DEFAULT_LIMIT` |
+| Functions         | `snake_case`       | `snake_case`          | `compute_accelerations`, `pid_update`  |
+| Classes / Structs | `PascalCase`       | `PascalCase`          | `PIDController`, `PidState`            |
+| Files / Modules   | `snake_case.py`    | `snake_case.c` / `.h` | `physics.py`, `pid.c`, `pid.h`         |
 
 ### 3.2 Formatting and Style
 
-- Indentation: [Spaces / Tabs; width]
-- Maximum line length: [Value]
-- Quote style: [Single / Double]
-- Trailing commas: [Required / Optional / Prohibited]
-- Import organization: [Rules]
-- Other formatting conventions: [Rules]
-
-### 3.3 Comments and Documentation
-
-- Document public APIs and important interfaces.
-- Explain non-obvious implementation decisions.
-- Avoid redundant comments that merely restate the code.
-- Follow the applicable language-specific documentation conventions.
-- Specify required documentation formats where applicable.
+- **Python:** Enforced by **`ruff`** in `pyproject.toml` (4 spaces, max line length 88, double quotes, sorted imports via rule set `I`).
+- **C99:** 4-space indentation, explicit braces on all `if`/`for`/`while` blocks, max line length 100, header include guards (`#ifndef PID_H` / `#define PID_H`).
 
 ## 4. Language-Specific Standards
 
-Create a subsection for each programming language used in the project.
+### 4.1 Python
 
-### 4.1 [Programming Language]
+- **Version:** `requires-python = ">=3.12"` (local dev: Python 3.14).
+- **Zero Heavy Math Dependencies:** `physics.py`, `pid.py`, `simulator.py`, and `explanations.py` MUST only use the Python standard library (`math`, `ctypes`, `dataclasses`, `pathlib`, `typing`).
+- **Type Annotations:** Explicit type annotations on all public functions and dataclasses (`@dataclass(frozen=True)` for immutable state snapshots and outputs).
+- **Quality Tools:** `ruff check`, `ruff format`, `pyright`, and mandatory `pre-commit` hooks (`.pre-commit-config.yaml`).
 
-**Version and Compatibility**
+### 4.2 C (C99 Controller Module)
 
-- Required language version: [Version]
-- Compatibility requirements: [Constraints]
+- **Standard:** Strict ANSI/ISO **C99** (`-std=c99`). No compiler extensions or OS-specific headers in `c/pid.c` or `c/pid.h` so the module stays portable across Windows (`.dll`), Linux (`.so`), and embedded C/C++ firmware.
+- **Compiler Warnings:** Must compile cleanly with `-Wall -Wextra -Werror`.
+- **Memory & Safety:** Zero dynamic memory allocation (`malloc`/`free`). Caller owns `PidState` memory. Guard against `NULL` pointers and non-positive `dt <= 0.0`.
+- **ABI Stability:** Export functions cleanly for Windows DLLs (`#ifdef _WIN32 __declspec(dllexport) #endif`) without breaking Linux/embedded builds.
 
-**Coding Conventions**
+### 4.3 `ctypes` Bridge Conventions (`pid.py`)
 
-- Naming conventions: [Rules]
-- Type annotations or declarations: [Rules]
-- Function and class definitions: [Rules]
-- Error handling: [Rules]
-- Documentation conventions: [Rules]
-- Language-specific implementation practices: [Rules]
-
-**Code Quality Tools**
-
-- Linter: [Tool and configuration]
-- Formatter: [Tool and configuration]
-- Static analysis: [Tool and configuration]
-- Type checker: [Tool and configuration, if applicable]
-
-**Additional Rules**
-
-- [Project-specific language rules]
-
-### 4.2 [Additional Programming Language]
-
-[Repeat the subsection when applicable.]
+- Always declare explicit `argtypes` and `restype` on loaded C functions.
+- Mirror `PidState` field order and types (`ctypes.c_double`) identically to `c/pid.h`.
+- Fail gracefully on `OSError` / missing shared library by falling back to the pure-Python `PIDController` implementation—never crash the Streamlit app on import.
 
 ## 5. Framework and Library Conventions
 
-Define implementation conventions for frameworks and major libraries.
+- **`streamlit`:** Confined strictly to `app.py`. Avoid importing `streamlit` inside physics, PID, simulator, or explanation modules.
+- **`plotly` & HTML5 `<canvas>`:** Confined strictly to `visuals.py`. Render the pendulum pole at full physical length **`2 * L`** so visuals match the half-length $L$ math in `docs/methodology.md`.
 
-### 5.1 [Framework / Library]
+## 6. Testing Code Conventions
 
-- Required usage patterns: [Rules]
-- Component or module implementation conventions: [Rules]
-- State and data management conventions: [Rules]
-- Error handling conventions: [Rules]
-- Configuration usage: [Rules]
-- Prohibited or discouraged practices: [Rules]
+- Test directory: `tests/` (`test_physics.py`, `test_pid.py`, `test_simulator.py`).
+- Verify floating-point accuracy using `math.isclose(..., abs_tol=1e-9)` or `pytest.approx`.
+- **Python-vs-C Parity Tests:** `test_pid.py` MUST test both the pure-Python backend and, whenever the compiled shared library is available, assert output parity with `c/pid.c` via `ctypes` within `1e-9`.
+- Run coverage with `uv run pytest --cov=inverted_pendulum_pid --cov-report=term-missing` (target `>85%` on `physics.py` and `pid.py`).
 
-### 5.2 [Additional Framework / Library]
+## 7. Project-Specific Implementation Restrictions
 
-[Repeat the subsection when applicable.]
+- Do not introduce `numpy`, `scipy`, `mujoco`, or `gymnasium`.
+- Do not use raw `pip` or `venv` commands; use `uv` exclusively.
+- Do not commit compiled `.dll` or `.so` binaries unless explicitly required for deployment (prefer building locally or via helper script `c/build.py`).
 
-## 6. Code Organization and Dependency Conventions
+## 8. Document Revision History
 
-### 6.1 Module and Component Conventions
-
-Define implementation-level conventions that complement the architecture documented in the PSD.
-
-- Keep modules and components focused on clearly defined responsibilities.
-- Maintain appropriate separation of concerns.
-- Avoid unnecessary coupling between modules.
-- Follow established project interfaces and architectural boundaries.
-- Place shared functionality according to established project conventions.
-
-### 6.2 Dependency Conventions
-
-- Prefer existing project dependencies when appropriate.
-- Avoid unnecessary or duplicate dependencies.
-- Follow established dependency boundaries and import conventions.
-- Avoid circular dependencies.
-- Justify significant new dependencies before introducing them.
-
-## 7. Error Handling and Logging Conventions
-
-Define implementation-specific practices for handling errors and recording application events.
-
-- Specify appropriate exception or error types.
-- Define consistent error propagation and handling patterns.
-- Avoid silently suppressing errors.
-- Define logging levels and message formats.
-- Use structured logging where appropriate.
-- Never expose credentials, secrets, or sensitive information in logs.
-
-Additional project-specific conventions: [Rules]
-
-## 8. Testing Code Conventions
-
-This section defines how tests should be written and organized. Testing scope, required verification activities, and acceptance criteria are defined in the PSD.
-
-### 8.1 Test Organization
-
-- Test directory conventions: [Rules]
-- Test file naming: [Convention]
-- Test function or method naming: [Convention]
-- Test data and fixture organization: [Rules]
-
-### 8.2 Test Implementation
-
-- Define conventions for test structure and readability.
-- Specify mocking and dependency isolation practices.
-- Define test setup and teardown conventions.
-- Avoid unnecessary dependencies between individual tests.
-- Follow the project's selected testing framework conventions.
-
-### 8.3 Additional Testing Conventions
-
-[Project-specific rules]
-
-## 9. Project-Specific Implementation Restrictions
-
-Document coding practices that are prohibited or discouraged specifically within this project.
-
-Examples:
-
-- Avoid deprecated language or framework features.
-- Do not introduce alternative implementations of existing shared functionality without justification.
-- Avoid unnecessary global state.
-- Do not bypass established module interfaces.
-- Do not suppress static analysis warnings without justification.
-- Avoid implementation patterns known to cause compatibility or maintainability issues.
-
-Additional project-specific restrictions: [Rules]
-
-## 10. Exceptions and Deviations
-
-- Deviations from these standards MUST have a clear justification.
-- Significant deviations SHOULD be documented and reviewed.
-- Temporary exceptions SHOULD include a resolution plan when applicable.
-- Approved exceptions MUST NOT violate mandatory security, legal, or organizational requirements.
-
-## 11. References and Supporting Materials
-
-Reference relevant official documentation and existing project configuration files.
-
-| Reference                         | Description                                 |
-| --------------------------------- | ------------------------------------------- |
-| [Official Language Documentation] | Language reference.                         |
-| [Framework Documentation]         | Framework reference.                        |
-| [Linter Configuration]            | Linting rules and configuration.            |
-| [Formatter Configuration]         | Formatting rules and configuration.         |
-| [Type Checker Configuration]      | Type checking configuration, if applicable. |
-| [Other References]                | Additional supporting materials.            |
-
-## 12. Document Revision History
-
-| Version | Date         | Changes          | Author   |
-| ------- | ------------ | ---------------- | -------- |
-| 1.0.0   | [YYYY-MM-DD] | Initial document | [Author] |
+| Version | Date       | Changes                                                | Author    |
+| ------- | ---------- | ------------------------------------------------------ | --------- |
+| 1.0.0   | 2026-12-28 | Initial standards covering Python 3.12+ and C99/ctypes | Agra Yuda |

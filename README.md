@@ -1,353 +1,198 @@
-# [PROJECT NAME]
+# Inverted Pendulum PID
 
-> [A concise, one- or two-sentence description explaining what the project does and the problem it addresses.]
+> A minimal-dependency, first-principles single inverted pendulum (cart-pole) physics simulator and interactive PID controller dashboard—written in pure Python + Streamlit with a portable C99 `pid_update()` bridge via `ctypes`.
 
 ---
 
 ## Table of Contents
 
-- [Overview](#overview)
-- [Features](#features)
-- [Demo / Screenshots](#demo--screenshots)
-- [Architecture & Methodology](#architecture--methodology)
-- [Technology Stack](#technology-stack)
-- [Prerequisites](#prerequisites)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Configuration](#configuration)
-- [Project Structure](#project-structure)
-- [Documentation](#documentation)
-- [Testing & Validation](#testing--validation)
-- [Deployment](#deployment)
-- [Limitations](#limitations)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
-- [License](#license)
-- [Acknowledgements](#acknowledgements)
-- [Contact](#contact)
+- [Overview](#1-overview)
+- [Features](#2-features)
+- [Demo / Screenshots](#3-demo--screenshots)
+- [Architecture & Methodology](#4-architecture--methodology)
+- [Technology Stack](#5-technology-stack)
+- [Prerequisites](#6-prerequisites)
+- [Installation](#7-installation)
+- [Usage](#8-usage)
+- [Project Structure](#9-project-structure)
+- [Documentation](#10-documentation)
+- [Testing & Validation](#11-testing--validation)
+- [Deployment](#12-deployment)
+- [Limitations & Roadmap](#13-limitations--roadmap)
+- [License](#14-license)
+- [Contact](#15-contact)
 
 ---
 
 # 1. Overview
 
-## 1.1. Introduction
+Learning PID control from textbooks alone often feels abstract, while jumping straight into hardware introduces wiring and sensor-noise issues before the core math clicks. **Inverted Pendulum PID** derives the cart-pole equations of motion from Lagrangian mechanics, integrates them in pure Python (no `numpy` or `scipy`), and lets you tune $K_p$, $K_i$, and $K_d$ visually in your browser.
 
-[Provide a more detailed introduction to the project, its purpose, and its general functionality.]
-
-## 1.2. Motivation
-
-[Explain why this project was developed and what problem, limitation, or opportunity motivated its creation.]
-
-## 1.3. Objectives
-
-- [Objective 1]
-- [Objective 2]
-- [Objective 3]
-
-## 1.4. Intended Audience
-
-[Identify the intended users, developers, researchers, or other stakeholders.]
+To bridge software simulation with embedded C/C++ firmware (ESP32, Arduino, STM32), the core `pid_update()` function is also written in standard C99 (`c/pid.c`) and called from Python via `ctypes`—with an automatic pure-Python fallback if the compiled library isn't available.
 
 ---
 
 # 2. Features
 
-Describe the primary capabilities and functionalities of the project.
-
-- [Feature 1]: [Brief description]
-- [Feature 2]: [Brief description]
-- [Feature 3]: [Brief description]
+- **First-Principles Pure-Python Physics:** Coupled Lagrangian accelerations ($\ddot{\theta}, \ddot{x}$) using half-length $L$ and uniform-rod inertia $I_{\text{cm}} = \frac{1}{3}mL^2$, with RK4 (default) and Euler integrators.
+- **Discrete PID Controller:** Integral anti-windup clamping ($[-I_{\max}, I_{\max}]$) and actuator saturation ($[-F_{\max}, F_{\max}]$).
+- **Portable C99 + `ctypes` Bridge:** Optional compiled `c/pid.c` engine with automatic pure-Python fallback and a live UI engine badge (`Engine: C (ctypes)` vs. `Engine: Pure Python`).
+- **Dual Simulation Modes:** **Batch Simulation** (default — instant compute + smooth HTML5 `<canvas>` playback + static Plotly charts) and optional **Real-Time Live Loop**.
+- **Camera-Following Track:** Infinite track with scrolling grid markers so single-loop cart drift is clearly visible.
+- **Educational Visuals:** Actual vs. Setpoint chart, P/I/D term breakdown chart, and inline _"Try this experiment"_ prompts.
+- **Hybrid Swing-Up + Balance Control (Default):** Starts from hanging straight down ($\theta_0 = 180^\circ$), pumps energy via an energy-based swing-up law, and hands off cleanly to the discrete PID controller (C99 or Python) inside the catch window. **Balance Only** mode remains available for focused PID tuning.
 
 ---
 
 # 3. Demo / Screenshots
 
-[Include screenshots, GIFs, videos, sample outputs, hardware photographs, or other visual demonstrations.]
-
-**Example:**
-
-[Optional: Provide a link to a live demonstration, video, or interactive deployment.]
+- **Live Demo:** [https://dippi.yudaworks.com](https://dippi.yudaworks.com) _(placeholder — live after deployment)_
 
 ---
 
 # 4. Architecture & Methodology
 
-## 4.1. System Architecture
+```mermaid
+flowchart LR
+    U["User / Browser"] --> UI["app.py (Streamlit UI)"]
+    UI --> SIM["simulator.py"]
+    SIM --> PHYS["physics.py (Pure Python Lagrangian + RK4/Euler)"]
+    SIM --> PID["pid.py (PIDController Facade)"]
+    PID -.->|"ctypes"| CPID["c/pid.c (C99)"]
+    PID -.->|"fallback"| PYPID["Pure Python PID"]
+    SIM --> VIS["visuals.py (HTML5 Canvas + Plotly)"]
+    VIS --> UI
+```
 
-[Provide a high-level explanation of the system architecture and its major components.]
-
-**Architecture Diagram:**
-
-[Insert architecture diagram / Mermaid diagram]
-
-## 4.2. Workflow
-
-[Explain the general operational workflow, data flow, or processing pipeline.]
-
-**Workflow Diagram:**
-
-[Insert flowchart / sequence diagram]
-
-## 4.3. Methodology / Technical Approach
-
-[Describe important algorithms, mathematical models, engineering methods, processing techniques, or design approaches used in the project.]
+Full Lagrangian derivation and discrete PID equations are documented in [docs/methodology.md](docs/methodology.md).
 
 ---
 
 # 5. Technology Stack
 
-List the primary technologies, frameworks, libraries, tools, and components used.
-
-| Technology / Tool | Version   | Purpose   |
-| ----------------- | --------- | --------- |
-| [Technology 1]    | [Version] | [Purpose] |
-| [Technology 2]    | [Version] | [Purpose] |
-| [Technology 3]    | [Version] | [Purpose] |
-
-_For hardware-oriented projects, include relevant microcontrollers, sensors, ICs, instruments, and electronic components._
+| Technology / Tool                 | Version                | Purpose                                              |
+| --------------------------------- | ---------------------- | ---------------------------------------------------- |
+| Python                            | `>=3.12` (local: 3.14) | Physics, integration, simulation loop, `ctypes` host |
+| C                                 | C99                    | Portable `pid_update()` module (`c/pid.c`)           |
+| `uv`                              | Latest compatible      | Environment and lockfile management                  |
+| `streamlit`                       | Latest compatible      | Interactive web dashboard UI                         |
+| `plotly`                          | Latest compatible      | Time-series and P/I/D contribution charts            |
+| `pytest` / `pytest-cov`           | Latest compatible      | Automated testing and Python-vs-C parity             |
+| `ruff` / `pyright` / `pre-commit` | Latest compatible      | Linting, formatting, static typing, commit hooks     |
 
 ---
 
 # 6. Prerequisites
 
-Describe the requirements that must be satisfied before installing or using the project.
-
-## 6.1. Software Requirements
-
-- [Operating System]
-- [Programming Language and Version]
-- [Required Runtime / Framework]
-- [Additional Dependencies]
-
-## 6.2. Hardware Requirements
-
-_Applicable to projects involving physical hardware._
-
-| Component     | Minimum Specification | Purpose   |
-| ------------- | --------------------- | --------- |
-| [Component 1] | [Specification]       | [Purpose] |
-| [Component 2] | [Specification]       | [Purpose] |
-
-## 6.3. External Dependencies
-
-[List required external services, APIs, datasets, packages, or other resources.]
+- `uv`
+- Python `>=3.12`
+- Git
+- _(Optional)_ A C99 compiler (`gcc` or `clang`) to compile `c/pid.c`
 
 ---
 
 # 7. Installation
 
-Provide step-by-step instructions for obtaining and setting up the project.
-
-## 7.1. Clone the Repository
-
-```
-git clone https://github.com/username/project-name.git
-cd project-name
+```bash
+git clone https://github.com/agrahub/inverted-pendulum-pid.git
+cd inverted-pendulum-pid
+uv sync
+uv run pre-commit install
 ```
 
-## 7.2. Install Dependencies
+_(Optional — compile the C99 PID library once `c/build.py` is created during repo initialization:)_
 
-[Provide the appropriate commands for installing project dependencies.]
-
+```bash
+uv run python c/build.py
 ```
-# Example
-pip install -r requirements.txt
-```
-
-## 7.3. Additional Setup
-
-[Describe additional configuration, environment setup, hardware connections, database initialization, or other required preparation.]
 
 ---
 
 # 8. Usage
 
-Explain how to operate or interact with the project.
-
-## 8.1. Quick Start
-
-[Provide the simplest possible example demonstrating how to run or use the project.]
-
+```bash
+# [Placeholder — confirm exact entry command after repository initialization]
+uv run streamlit run src/inverted_pendulum_pid/app.py
 ```
-# Example
-python main.py
-```
-
-## 8.2. Usage Examples
-
-[Provide practical usage examples, commands, code snippets, input/output examples, or operating procedures.]
-
-### Example 1: [Use Case]
-
-```
-# Example code
-```
-
-### Example 2: [Use Case]
-
-```
-# Example code
-```
-
-## 8.3. Input & Output
-
-[Describe the expected input formats, processing behavior, and resulting outputs.]
 
 ---
 
-# 9. Configuration
+# 9. Project Structure
 
-[Explain configurable parameters, environment variables, configuration files, and customization options.]
-
-| Parameter     | Description   | Default Value |
-| ------------- | ------------- | ------------- |
-| [PARAMETER_1] | [Description] | [Value]       |
-| [PARAMETER_2] | [Description] | [Value]       |
-
-_Include only parameters relevant to the project._
-
----
-
-# 10. Project Structure
-
-Provide an overview of the repository's directory and file organization.
-
-```
-project-name/
+```text
+inverted-pendulum-pid/
+├── c/
+│   ├── pid.h
+│   ├── pid.c
+│   └── build.py
 ├── src/
-│   └── ...
+│   └── inverted_pendulum_pid/
+│       ├── __init__.py
+│       ├── physics.py
+│       ├── pid.py
+│       ├── simulator.py
+│       ├── visuals.py
+│       ├── explanations.py
+│       └── app.py
 ├── tests/
-│   └── ...
 ├── docs/
-│   └── ...
-├── examples/
-│   └── ...
+│   ├── PROJECT_SPECIFICATION.md
+│   ├── PROJECT_CODING_STANDARDS.md
+│   ├── methodology.md
+│   └── adr/
+│       └── 0001-pure-python-physics-and-c-pid-bridge.md
+├── AGENTS.md
 ├── README.md
 ├── LICENSE
-└── [configuration files]
+└── pyproject.toml
 ```
 
-Explain important directories and files when necessary.
+---
 
-| Directory / File | Description                                 |
-| ---------------- | ------------------------------------------- |
-| `src/`           | Main source code                            |
-| `tests/`         | Automated tests and validation              |
-| `docs/`          | Project documentation                       |
-| `examples/`      | Usage examples                              |
-| `README.md`      | Project introduction and usage instructions |
+# 10. Documentation
+
+| Document                                                          | Description                                                                 |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [Methodology & Math](docs/methodology.md)                         | Lagrangian derivation, decoupled accelerations, RK4/Euler, PID safeguards.  |
+| [Project Specification](docs/PROJECT_SPECIFICATION.md)            | Requirements (`FR-*`, `NFR-*`), scope, architecture, and verification plan. |
+| [Project Coding Standards](docs/PROJECT_CODING_STANDARDS.md)      | Python 3.12+, C99, `ctypes`, formatting, and testing conventions.           |
+| [ADR-0001](docs/adr/0001-pure-python-physics-and-c-pid-bridge.md) | Rationale for pure-Python physics + optional C99 PID bridge.                |
+| [AI Agent Instructions](AGENTS.md)                                | Workflow and guardrails for AI coding agents.                               |
 
 ---
 
-# 11. Documentation
+# 11. Testing & Validation
 
-Provide links to additional project documentation.
-
-| Document                                                              | Description                                                         |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| [AI Agent Instructions](AGENTS.md)                                    | Instructions and workflows for AI coding agents.                    |
-| [Software Development Guidelines](SOFTWARE_DEVELOPMENT_GUIDELINES.md) | General software engineering principles and practices.              |
-| [Project Specification](docs/PROJECT_SPECIFICATION.md)                | Project requirements, scope, architecture, and implementation plan. |
-| [Project Coding Standards](docs/PROJECT_CODING_STANDARDS.md)          | Project-specific coding conventions and implementation standards.   |
-| [Architecture Decision Records](docs/adr/)                            | Records of significant architectural and technical decisions.       |
-
----
-
-# 12. Testing & Validation
-
-## 12.1. Running Tests
-
-[Explain how to execute the project's tests.]
-
-```
-# Example
-pytest
+```bash
+uv run pytest --cov=inverted_pendulum_pid --cov-report=term-missing
+uv run ruff check .
+uv run pyright
 ```
 
-## 12.2. Validation Methodology
+---
 
-[Describe the methods used to verify the correctness, reliability, performance, or accuracy of the project.]
+# 12. Deployment
 
-## 12.3. Results
-
-[Summarize relevant test results, benchmarks, measurements, or experimental findings.]
-
-_For research and engineering projects, include relevant evaluation metrics and experimental conditions._
+Target platform: **Streamlit Community Cloud** connected to this GitHub repository, routed through **Cloudflare** at `https://dippi.yudaworks.com`. If a compiled `.so` is not present on the cloud host, the app automatically falls back to the pure-Python PID engine.
 
 ---
 
-# 13. Deployment
+# 13. Limitations & Roadmap
 
-_Applicable to projects that require deployment, distribution, or physical implementation._
-
-[Explain how to deploy, publish, distribute, flash, assemble, or otherwise make the project operational.]
-
----
-
-# 14. Limitations
-
-Document known limitations, restrictions, and unresolved issues.
-
-- [Limitation 1]
-- [Limitation 2]
-- [Limitation 3]
+- **Current limitations:** Single-loop PID balances $\theta$ but allows cart position $x$ to drift; no friction or sensor noise modeled.
+- **v2 Roadmap:** Double inverted pendulum mode, cascaded/dual PID loop ($x$ + $\theta$), friction & sensor noise, LQR comparison, and direct deployment of `c/pid.c` to ESP32/Arduino/STM32.
 
 ---
 
-# 15. Roadmap
+# 14. License
 
-List planned improvements, features, and development milestones.
-
-- [Planned feature / improvement 1]
-- [Planned feature / improvement 2]
-- [Planned feature / improvement 3]
-- [Completed feature / milestone]
+This project is distributed under the [MIT](LICENSE) License.
 
 ---
 
-# 16. Contributing
+# 15. Contact
 
-Contributions, suggestions, bug reports, and improvements are welcome.
+**Author:** Agra Yuda
 
-## 16.1. How to Contribute
-
-1. Fork the repository.
-2. Create a new branch for your changes.
-3. Implement your changes.
-4. Run relevant tests and validation.
-5. Commit your changes with a descriptive message.
-6. Submit a pull request.
-
-## 16.2. Reporting Issues
-
-[Explain how users can report bugs, request features, or submit feedback.]
-
----
-
-# 17. License
-
-This project is distributed under the [LICENSE NAME](LICENSE) License.
-
-See the `LICENSE` file for more information.
-
----
-
-# 18. Acknowledgements
-
-[Credit individuals, organizations, open-source projects, datasets, research papers, or other resources that contributed to the project.]
-
----
-
-# 19. Contact
-
-**Author:** [Your Name]
-
-- GitHub: [GitHub Profile]
-- Email: [Email Address]
-- Website / Portfolio: [Website URL]
-
-For questions, suggestions, or collaboration inquiries, feel free to reach out.
-
----
-
-**END OF DOCUMENT**
+- GitHub: https://github.com/agrahub
+- Live App: https://dippi.yudaworks.com
